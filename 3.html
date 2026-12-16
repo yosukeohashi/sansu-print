@@ -20,7 +20,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 /* ===== プリント（問題・答え）と部品の見た目 ===== */
-.sheet { width: 190mm; min-height: 277mm; margin: 0 auto 16px; background: #fff; padding: 8mm 10mm 7mm; box-sizing: border-box; color: #111; font-family: 'Noto Sans JP', sans-serif; position: relative; }
+.sheet { width: 190mm; min-height: 277mm; margin: 0 auto 16px; background: #fff; padding: 8mm 10mm 7mm; box-sizing: border-box; color: #111; font-family: 'Noto Sans JP', sans-serif; position: relative; display: flex; flex-direction: column; }
 .sheet .hd { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; border-bottom: 2.5px solid #111; padding-bottom: 6px; margin-bottom: 4px; }
 .sheet .hd h1 { font-size: 18px; margin: 0; flex: 1 1 auto; min-width: 12em; line-height: 1.35; }
 .sheet .hd h1 small { display: block; font-size: 12px; font-weight: 500; color: #444; }
@@ -37,8 +37,8 @@
 .sheet .code { position: absolute; right: 10mm; top: 3mm; font-size: 9.5px; color: #555; letter-spacing: .03em; }
 .sheet.ans .hd { border-color: #c0392b; }
 .sheet.ans::before { content: '答え'; position: absolute; left: 10mm; top: 2mm; background: #c0392b; color: #fff; font-size: 12px; font-weight: 700; padding: 1px 12px; border-radius: 12px; }
-.probs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
-.pb { break-inside: avoid; page-break-inside: avoid; padding: 5px 0 6px; border-bottom: 1px dashed #ccc; display: flex; gap: 7px; }
+.probs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; flex: 1 0 auto; align-content: stretch; }
+.pb { break-inside: avoid; page-break-inside: avoid; padding: 7px 0 7px; border-bottom: 1px dashed #bbb; display: flex; gap: 8px; }
 .pb.w { grid-column: span 2; }
 /* 図は高さをおさえて、2列にならべる（A4 1〜2ページにおさめるため） */
 .sheet .pb .fg svg { max-height: 175px; width: auto; max-width: 100%; }
@@ -46,9 +46,14 @@
 .sheet .pb table:not(.hs) { font-size: 13px; max-width: 100%; }
 .sheet .pb .bd { overflow-wrap: anywhere; }
 .pb .no { flex: none; width: 23px; height: 23px; border-radius: 50%; background: #111; color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
-.pb .bd { flex: 1; min-width: 0; font-size: 14px; line-height: 1.6; }
+.pb .bd { flex: 1; min-width: 0; font-size: 14px; line-height: 1.6; display: flex; flex-direction: column; }
+.pb .bd > .arow, .pb .bd > .ar { margin-top: auto; padding-top: 6px; }
+.pb .bd > .sp { flex: none; }
+.pb .bd > * { min-width: 0; max-width: 100%; }
+.sheet .pb table td, .sheet .pb table th { overflow-wrap: normal; word-break: keep-all; }
+.ans .pb .bd > .pt, .ans .pb .bd > .a { align-self: flex-start; }
 .pb .q { margin: 0; }
-.pb .fg { margin: 2px 0; }
+.pb .fg { margin: 4px 0; }
 .pb .fg svg { max-width: 100%; height: auto; }
 .pb .sp { height: 26px; }
 .pb.m .sp { height: 80px; }
@@ -64,8 +69,8 @@
 .ans .pb .wk { margin-top: 4px; color: #333; }
 .ans .pb .pt { margin-top: 4px; font-size: 12px; color: #7a4b00; background: #fff6e0; border-radius: 6px; padding: 2px 8px; display: inline-block; line-height: 1.5; }
 .ans .pb .pt::before { content: 'まちがえやすいポイント　'; font-weight: 700; }
-.pb .ch { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 2px; }
-.pb .ch span { display: inline-flex; align-items: center; gap: 2px; }
+.pb .ch { display: flex; flex-wrap: wrap; gap: 3px 20px; margin-top: 4px; }
+.pb .ch span { display: inline-flex; align-items: baseline; gap: 2px; }
 .pb .ch span::before { content: attr(data-k) ' '; font-weight: 700; }
 .ans .pb .ch span.ok { color: #c0392b; font-weight: 700; text-decoration: underline; }
 .ans .pb .ch span.ok svg { outline: 2px solid #c0392b; outline-offset: 2px; border-radius: 4px; }
@@ -75,6 +80,8 @@
 .fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; font-size: .92em; margin: 0 2px; }
 .fr .fn { border-bottom: 1.4px solid currentColor; padding: 0 3px; }
 .fr .fd { padding: 0 3px; }
+/* 問題文と選択肢の分数は、本文と同じくらいの大きさに（分子・分母が小さくならないように） */
+.pb .q .fr, .pb .ch .fr, .pb .a .fr, .pb .ar .fr { font-size: 1.08em; margin: 1px 3px; }
 .mx { vertical-align: middle; }
 /* 答えらん（問題プリント）：「答え［　］たんい」。分数は上下の［　］ */
 .pb .arow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 6px; justify-content: flex-end; }
@@ -92,16 +99,18 @@
 .bx { display: inline-block; border: 1.5px solid #111; height: 1.35em; vertical-align: middle; margin: 0 3px; border-radius: 2px; }
 /* 問題プリントの □ は、えんぴつで書ける高さに（はばは sizeBoxes が答えのけた数で決める） */
 .sheet:not(.ans) .pb .bx { height: 9mm; border-radius: 3px; margin: 1mm 3px; }
+.sheet:not(.ans) .pb .bx.bi { height: 1.15em; width: 1.15em; margin: 0 2px; border-radius: 2px; vertical-align: -0.2em; }
 .sheet:not(.ans) .pb .fr .bx { height: 8mm; margin: .5mm 2px; }
 .sheet:not(.ans) .pb table.hs .bx { width: 22px !important; height: 27px; margin: 0; vertical-align: middle; }
 
 /* 筆算 */
 table.hs { border-collapse: collapse; font-family: 'Noto Sans Mono', 'Courier New', monospace; font-size: 21px; margin: 2px 0; display: inline-table; vertical-align: top; }
-table.hs td { width: 26px; height: 32px; text-align: center; padding: 0; position: relative; }
+table.hs td { width: 26px; height: 32px; line-height: 32px; text-align: center; padding: 0; position: relative; }
 table.hs td.op { width: 20px; }
 table.hs tr.ln td:not(.op):not(.dvs) { border-bottom: 1.6px solid #111; }
 table.hs tr.ln td.op { border-bottom: 1.6px solid #111; }
-table.hs td.dt::after { content: '.'; position: absolute; right: -5px; bottom: 2px; font-weight: 700; }
+/* 小数点：数字の足もと（ベースライン）に、フォントによらず丸い点 */
+table.hs td.dt::after { content: ''; position: absolute; right: -2.5px; bottom: 8px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 table.hs td.st { text-decoration: line-through; text-decoration-color: #555; }
 table.hs td.rd { color: #c0392b; }
 table.dv td.dvs { text-align: right; padding-right: 6px; width: auto; }
@@ -621,9 +630,12 @@ var H = (function () {
     function X(i) { return L + (Rr - L) * (i + 0.5) / n; }
     function Y(v) { return B - (B - T) * (v - o.min) / (o.max - o.min); }
     var b = '';
-    for (var v = o.min; v <= o.max + 1e-9; v += o.step) {
-      b += line(L, Y(v), Rr, Y(v), { c: '#bbb', w: 0.8 });
-      b += text(L - 6, Y(v) + 4, String(+v.toFixed(4)), { size: 11, anchor: 'end' });
+    /* 目もりの数字は、間が 22 以上あくように 1・2・5・10 目もりおきに書く（書いた線は少しこく） */
+    var nst = Math.round((o.max - o.min) / o.step), gap = (B - T) / nst, ev = [1, 2, 5, 10].filter(function (k) { return gap * k >= 22; })[0] || 10;
+    for (var j = 0; j <= nst; j++) {
+      var v = o.min + j * o.step, q = v / (o.step * ev), lab = Math.abs(q - Math.round(q)) < 1e-6;
+      b += line(L, Y(v), Rr, Y(v), { c: lab && ev > 1 ? '#888' : '#bbb', w: 0.8 });
+      if (lab) b += text(L - 6, Y(v) + 4, String(+v.toFixed(4)), { size: 11, anchor: 'end' });
     }
     b += line(L, T - 6, L, B, { w: 1.5 }) + line(L, B, Rr, B, { w: 1.5 });
     if (o.wave) b += path('M' + (L - 8) + ' ' + (B - 8) + ' q4 -5 8 0 t8 0 M' + (L - 8) + ' ' + (B - 14) + ' q4 -5 8 0 t8 0', { w: 1.5, fill: 'white' });
@@ -870,6 +882,8 @@ var SHEET = (function () {
   function sizeBoxes(p) {
     var ins = p.inputs || [], k = 0, all = p.q + (p.fig || ''), isVar = /○/.test(all);
     var q = isVar || p.choices ? p.q : slotify(p.q);
+    /* 「□に あてはまる」の□は書く所ではないので、文字の大きさの小さな□のまま */
+    q = q.replace(/<span class="bx" style="min-width:[\d.]+em"><\/span>(?=\s*(に|を))/g, '<span class="bx bi"></span>');
     var fig = p.fig || '';
     if (!isVar && /class="hs/.test(fig)) fig = fig.replace(/□/g, BXS);   /* 虫食い筆算のマスもわくに */
     var nb = ((q + fig).match(/class="bx"/g) || []).length;
@@ -6719,6 +6733,7 @@ function fitSheets(root) {
       [].forEach.call(els, function (e, k) { if (e.getBoundingClientRect().width < ws[k] * 0.9 - 1) ok = false; });
       if (!ok) pb.classList.add('w');
     });
+    soloWide(sh);
     var h = sh.offsetHeight;
     if (h > A4H * 1.1) {          /* 長いときは図と計算スペースを小さくしてみる */
       sh.classList.add('tight');
@@ -6737,9 +6752,60 @@ function fitSheets(root) {
     if (best.z < 1) sh.style.zoom = best.z;
     sh.style.minHeight = best.pages === 1 ? (A4H - 6) / best.z + 'px' : '0';
     r.z = Math.min(r.z, best.z); r.pages = Math.max(r.pages, best.pages);
+    svgText(sh);
   });
   return r;
 }
+/* 2列のうち片方だけの行（となりが横長の問題・さいごの1問）は、横いっぱいにして右半分を空けない */
+function soloWide(sh) {
+  sh.querySelectorAll('.pb.solo').forEach(function (pb) { pb.classList.remove('w', 'solo'); });
+  var pbs = [].slice.call(sh.querySelectorAll('.probs > .pb'));
+  pbs.forEach(function (pb, i) {
+    if (pb.classList.contains('w')) return;
+    var prev = pbs[i - 1], next = pbs[i + 1];
+    var top = pb.offsetTop;
+    var alone = (!prev || Math.abs(prev.offsetTop - top) > 2) && (!next || Math.abs(next.offsetTop - top) > 2);
+    if (alone) pb.classList.add('w', 'solo');
+  });
+}
+/* 図（SVG）は小さく縮めて入れるので、中の文字も小さくなる。印刷したときの文字が
+   min px より小さくならないよう、文字だけ大きくする（図の大きさはかえない） */
+function svgText(sh) {
+  var min = GRADE <= 2 ? 12 : 11;
+  sh.querySelectorAll('.pb svg').forEach(function (svg) {
+    var vb = svg.viewBox && svg.viewBox.baseVal; if (!vb || !vb.width) return;
+    var w = svg.getBoundingClientRect().width, W = sh.getBoundingClientRect().width; if (!w || !W) return;
+    var sc = w / W * (SHW * 96 / 25.4) / vb.width;   /* 印刷したときの 1 目もりの px（プリントはいつも はば 190mm で印刷される） */
+    var tx = [].slice.call(svg.querySelectorAll('text')); if (!tx.length) return;
+    var ks = tx.map(function (t) {
+      var fs = +(t.getAttribute('data-fs') || 0);
+      if (!fs) { t.style.fontSize = ''; fs = parseFloat(getComputedStyle(t).fontSize); t.setAttribute('data-fs', fs); }
+      return { fs: fs, k: Math.max(1, Math.min(1.9, min / (fs * sc))) };
+    });
+    if (!ks.some(function (o) { return o.k > 1; })) return;
+    function apply(r) { tx.forEach(function (t, i) { var k = 1 + (ks[i].k - 1) * r[i]; t.style.fontSize = k > 1 ? (ks[i].fs * k).toFixed(1) + 'px' : ''; }); }
+    function hits() {      /* 文字どうしが重なっている組（"i,j" の一覧。base[組] で元から重なっているか） */
+      var bb = tx.map(function (t) { try { return t.getBBox(); } catch (e) { return null; } }), n = [];
+      for (var i = 0; i < bb.length; i++) for (var j = i + 1; j < bb.length; j++) {
+        var a = bb[i], c = bb[j]; if (!a || !c || !a.width || !c.width) continue;
+        var ox = Math.min(a.x + a.width, c.x + c.width) - Math.max(a.x, c.x), oy = Math.min(a.y + a.height, c.y + c.height) - Math.max(a.y, c.y);
+        if (ox > 0.5 && oy > Math.min(a.height, c.height) * 0.3) { n.push(i + ',' + j); n[i + ',' + j] = 1; }
+      }
+      return n;
+    }
+    /* 重なりがふえないように、重なった文字だけ少しずつ小さくもどす */
+    var r = ks.map(function () { return 0; }); apply(r); var base = hits();
+    r = ks.map(function () { return 1; });
+    for (var it = 0; it < 6; it++) {
+      apply(r); var hs = hits(), more = false;
+      hs.forEach(function (pr) { if (base[pr] ) return; more = true; pr.split(',').forEach(function (i) { r[i] = Math.max(0, r[i] - 0.25); }); });
+      if (!more) break;
+      if (it === 5) { r = r.map(function () { return 0; }); apply(r); }
+    }
+    svg.style.overflow = 'visible';
+  });
+}
+
 /* プレビューのはばに合わせてプリントを縮める */
 function fitView() {
   var view = $('view'); if (!view) return;
