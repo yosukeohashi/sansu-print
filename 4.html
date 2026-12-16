@@ -82,23 +82,26 @@
 .pb .arow > b { font-weight: 500; font-size: 13px; margin-right: -6px; }
 .pb .arow .ai { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .pb .arow em { font-style: normal; font-size: 14px; }
-.pb .arow .ab { display: inline-block; width: 15mm; height: 9mm; border: 1.5px solid #111; border-radius: 3px; }
-.pb .arow .ab.wl { width: 30mm; }
+.pb .arow .ab { display: inline-block; width: 16mm; height: 10mm; border: 1.5px solid #111; border-radius: 3px; }
 .pb .arow .afr { display: inline-flex; align-items: center; gap: 4px; }
 .pb .arow .afs { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
-.pb .arow .afs .ab { width: 12mm; height: 7.5mm; }
+.pb .arow .afs .ab { width: 13mm !important; height: 9mm; }
 .pb .arow .afs .ab:first-child { margin-bottom: 1px; }
-.pb .arow .afs::before { content: ''; order: 1; width: 14mm; border-top: 1.5px solid #111; }
+.pb .arow .afs::before { content: ''; order: 1; width: 15mm; border-top: 1.5px solid #111; }
 .pb .arow .afs .ab:last-child { order: 2; }
 .bx { display: inline-block; border: 1.5px solid #111; height: 1.35em; vertical-align: middle; margin: 0 3px; border-radius: 2px; }
+/* 問題プリントの □ は、えんぴつで書ける高さに（はばは sizeBoxes が答えのけた数で決める） */
+.sheet:not(.ans) .pb .bx { height: 9mm; border-radius: 3px; margin: 1mm 3px; }
+.sheet:not(.ans) .pb .fr .bx { height: 8mm; margin: .5mm 2px; }
+.sheet:not(.ans) .pb table.hs .bx { width: 22px !important; height: 27px; margin: 0; vertical-align: middle; }
 
 /* 筆算 */
-table.hs { border-collapse: collapse; font-family: 'Noto Sans Mono', 'Courier New', monospace; font-size: 17px; margin: 2px 0; display: inline-table; vertical-align: top; }
-table.hs td { width: 19px; height: 24px; text-align: center; padding: 0; position: relative; }
-table.hs td.op { width: 16px; }
+table.hs { border-collapse: collapse; font-family: 'Noto Sans Mono', 'Courier New', monospace; font-size: 21px; margin: 2px 0; display: inline-table; vertical-align: top; }
+table.hs td { width: 26px; height: 32px; text-align: center; padding: 0; position: relative; }
+table.hs td.op { width: 20px; }
 table.hs tr.ln td:not(.op):not(.dvs) { border-bottom: 1.6px solid #111; }
 table.hs tr.ln td.op { border-bottom: 1.6px solid #111; }
-table.hs td.dt::after { content: '.'; position: absolute; right: -4px; bottom: 1px; font-weight: 700; }
+table.hs td.dt::after { content: '.'; position: absolute; right: -5px; bottom: 2px; font-weight: 700; }
 table.hs td.st { text-decoration: line-through; text-decoration-color: #555; }
 table.hs td.rd { color: #c0392b; }
 table.dv td.dvs { text-align: right; padding-right: 6px; width: auto; }
@@ -846,15 +849,42 @@ var SHEET = (function () {
   /* 答えを書く場所をそろえる：問題文や図に □ がなく、筆算のわくもない問題には、
      inputs（タブレットの答えらん）と同じ形の「答え［　］たんい」のらんを出す */
   /* 問題文・図の □ の数が答えの数より少ないとき（□ がないときもふくむ）に出す */
-  function needRow(p) {
+  function needRow(p, qf) {
     if (!(p.inputs && p.inputs.length) || p.frame) return false;
-    var t = p.q + (p.fig || '');
-    var nb = (t.match(/class="bx/g) || []).length + (t.match(/□/g) || []).length;
-    return nb < p.inputs.length;
+    return (qf || sizeBoxes(p)).slots < p.inputs.length;
+  }
+  /* 手で書ける大きさ：1けた 6mm ＋ よゆう 5mm（いちばん小さくても min mm） */
+  function boxMM(v, min) {
+    var n = String(v == null ? '' : v).replace(/<[^>]*>/g, '').length || 2;
+    return Math.max(min, Math.round(n * 6 + 5));
+  }
+  /* 問題プリントの □ を、答えの長さに合わせた大きさにする。□ の数と答えの数が同じなら1つずつ合わせる */
+  /* 問題文の「□」の文字のうち、答えを書くところ（5 × □ = 45、□秒 など）を書けるわくにする。
+     「□に あてはまる」のように□をさす言葉、□.□□□ のような形の説明、□と○の式（変わり方）はそのまま */
+  var BXS = '<span class="bx" style="min-width:2em"></span>';
+  function slotify(q) {
+    return q.replace(/□\.□+/g, function (m) { return m.replace(/□/g, '\u0001'); })
+      .replace(/□(?=\s*(に|を|の|（|\())/g, '\u0001')
+      .replace(/□/g, BXS).replace(/\u0001/g, '□');
+  }
+  function sizeBoxes(p) {
+    var ins = p.inputs || [], k = 0, all = p.q + (p.fig || ''), isVar = /○/.test(all);
+    var q = isVar || p.choices ? p.q : slotify(p.q);
+    var fig = p.fig || '';
+    if (!isVar && /class="hs/.test(fig)) fig = fig.replace(/□/g, BXS);   /* 虫食い筆算のマスもわくに */
+    var nb = ((q + fig).match(/class="bx"/g) || []).length;
+    var re = /<span class="bx" style="min-width:([\d.]+)em"><\/span>/g;
+    function f(m, em) {
+      var v = nb === ins.length && ins[k] ? ins[k].value : null; k++;
+      var mm = Math.max(Math.round(+em * 14 * 25.4 / 96), v != null ? boxMM(v, 12) : 14);
+      return '<span class="bx" style="width:' + mm + 'mm"></span>';
+    }
+    var figLit = isVar ? 0 : (fig.match(/□/g) || []).length;   /* □と○の問題の図の□は、答えを書く所ではない */
+    return { q: q.replace(re, f), fig: p.fig ? fig.replace(re, f) : p.fig, slots: nb + figLit };
   }
   function ansRow(inputs) {
     var lab = function (x) { return String(x.label || '').trim(); };
-    var w = function (x) { return String(x.value).length > 6 ? ' wl' : ''; };
+    var w = function (x) { return '" style="width:' + boxMM(x.value, 16) + 'mm'; };
     var parts = [], used = {};
     var by = function (name) { for (var k = 0; k < inputs.length; k++) if (lab(inputs[k]) === name) return k; return -1; };
     var ni = by('分子'), di = by('分母');
@@ -880,8 +910,9 @@ var SHEET = (function () {
     var wide = p.wide || wideT || (size === 'l' && figW >= 560);
     /* wt … 表や横長の図があるので自動で横いっぱいにしたもの。印刷のとき、図や表が半分のはばに入れば半分にもどす */
     var h = '<div class="pb ' + size + (wide ? ' w' : '') + (wide && !p.wide ? ' wt' : '') + '"><div class="no">' + (i + 1) + '</div><div class="bd">';
-    h += '<p class="q">' + p.q + '</p>';
-    if (p.fig) h += '<div class="fg">' + p.fig + '</div>';
+    var qf = ans ? p : sizeBoxes(p);
+    h += '<p class="q">' + qf.q + '</p>';
+    if (p.fig) h += '<div class="fg">' + qf.fig + '</div>';
     if (p.choices) {
       h += '<div class="ch">' + p.choices.map(function (c, k) { return '<span data-k="' + KANA[k] + '"' + (ans && k === p.answer ? ' class="ok"' : '') + '>' + c + '</span>'; }).join('') + '</div>';
     }
@@ -901,7 +932,7 @@ var SHEET = (function () {
       /* どの問題も、答えは右はしの「答え［　］」に書く（式のある問題は、左に式のらん） */
       if (p.shiki) h += '<div class="sp"></div><div class="ar"><div class="f"><b>' + KT('式') + '</b><i></i></div>' + ansRow(p.inputs && p.inputs.length ? p.inputs : [{ value: '00000' }]) + '</div>';
       else if (p.choices) h += ansRow([{ value: 'ア' }]);
-      else if (needRow(p)) h += (p.inline || (p.size || 's') === 's' ? '' : '<div class="sp h"></div>') + ansRow(p.inputs);
+      else if (needRow(p, qf)) h += (p.inline || (p.size || 's') === 's' ? '' : '<div class="sp h"></div>') + ansRow(p.inputs);
       else if (!p.inline) h += '<div class="sp"></div>';
     }
     return h + '</div></div>';
