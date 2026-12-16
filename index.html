@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>算数プリントメーカー｜小学校1〜6年 すぐ印刷・タブレットで○つけ</title>
+<meta name="description" content="小学校1〜6年の算数プリントを、単元をえらぶだけでランダムに作れます。102単元・918小テーマ。ワンタップで問題と答えを印刷、プリントのQRを読めばタブレットでその場で○つけ。無料・登録なし。">
+<link rel="canonical" href="https://yosukeohashi.github.io/sansu-print/">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="算数プリントメーカー">
+<meta property="og:title" content="算数プリントメーカー｜小学校1〜6年 すぐ印刷・タブレットで○つけ">
+<meta property="og:description" content="小学校1〜6年の算数プリントを、単元をえらぶだけでランダムに作れます。102単元・918小テーマ。ワンタップで問題と答えを印刷、プリントのQRを読めばタブレットでその場で○つけ。無料・登録なし。">
+<meta property="og:url" content="https://yosukeohashi.github.io/sansu-print/">
+<meta property="og:image" content="https://yosukeohashi.github.io/sansu-print/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f4faf8; --card:#fff; --ink:#112f38; --sub:#5d6574; --line:#ece3d3; --acc:#ff6b4a; --accd:#e0502f; --blue:#008576; --mint:#008576;
+  --g1:#ff7a59; --g2:#f2b000; --g3:#008576; --g4:#008576; --g5:#8b63f0; --g6:#e9539a;
+  --r:20px; --sh:0 1px 0 #00000008, 0 10px 30px -18px #6b4d1f55;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'Noto Sans JP',sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.mar{font-family:'Zen Maru Gothic','Noto Sans JP',sans-serif}
+a{color:inherit}
+.in{max-width:1120px;margin:0 auto;padding:0 22px}
+button{font-family:inherit;cursor:pointer}
+/* ヘッダー */
+.hdr{position:sticky;top:0;z-index:50;background:#f4faf8e6;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hdr .in{display:flex;align-items:center;gap:18px;height:62px}
+.logo{display:flex;align-items:center;gap:9px;text-decoration:none;font-weight:900;font-size:18px;white-space:nowrap}
+.logo svg{width:32px;height:32px}
+.hdr nav{margin-left:auto;display:flex;gap:4px;align-items:center}
+.hdr nav a{text-decoration:none;font-size:14px;font-weight:700;padding:7px 12px;border-radius:999px;color:var(--sub)}
+.hdr nav a:hover{background:#f3e9d8;color:var(--ink)}
+.hdr nav a.kid{background:var(--ink);color:#fff}
+@media (max-width:720px){.hdr nav a:not(.kid){display:none}.hdr nav a.kid{white-space:nowrap;font-size:13px;padding:6px 11px}.logo{font-size:16px}}
+@media (max-width:480px){.hero h1{font-size:30px!important}.hero h1 br.m{display:inline!important}.cta .btn{flex:1 1 100%;justify-content:center}}
+/* ヒーロー */
+.hero{padding:56px 0 40px}
+.hero .hg{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;margin-bottom:0}
+.eyebrow{display:inline-flex;gap:8px;flex-wrap:wrap}
+.pill{font-size:13px;font-weight:700;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:4px 12px}
+.hero h1{font-size:clamp(32px,4.6vw,54px);line-height:1.18;margin:18px 0 16px;font-weight:900;letter-spacing:.01em}
+.hero h1 br.m{display:none}
+.hero h1 em{font-style:normal;background:linear-gradient(transparent 62%,#ffd84d 62%)}
+.hero p.lead{font-size:17px;color:var(--sub);margin:0 0 26px;max-width:32em}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:14px;padding:14px 22px;font-size:16px;font-weight:900;text-decoration:none;font-family:'Zen Maru Gothic',sans-serif}
+.btn.p{background:var(--acc);color:#fff;box-shadow:0 6px 0 var(--accd)}
+.btn.p:hover{transform:translateY(1px);box-shadow:0 5px 0 var(--accd)}
+.btn.s{background:#fff;color:var(--ink);border:2px solid var(--ink);box-shadow:0 6px 0 var(--ink)}
+.btn.s:hover{transform:translateY(1px);box-shadow:0 5px 0 var(--ink)}
+.stats{display:flex;gap:26px;margin-top:30px}
+.stats b{display:block;font-size:30px;font-family:'Zen Maru Gothic';font-weight:900;line-height:1.1}
+.stats span{font-size:13px;color:var(--sub)}
+.art{width:100%;height:auto}
+.art .float{animation:fl 5s ease-in-out infinite}
+.art .float2{animation:fl 6s ease-in-out infinite reverse}
+@keyframes fl{50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.art .float,.art .float2{animation:none}}
+@media (max-width:860px){.hero .hg{grid-template-columns:1fr}.hero{padding-top:30px}}
+/* 3ステップ */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:10px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--card);border-radius:var(--r);padding:22px 22px 20px;box-shadow:var(--sh);position:relative;counter-increment:s}
+.steps li::before{content:counter(s);position:absolute;top:-14px;left:18px;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;font-weight:900;display:grid;place-items:center;font-family:'Zen Maru Gothic'}
+.steps h3{margin:6px 0 4px;font-size:19px}
+.steps p{margin:0;color:var(--sub);font-size:14px}
+@media (max-width:760px){.steps{grid-template-columns:1fr;gap:22px}}
+section.band{padding:56px 0}
+.sh{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.sh h2{font-size:clamp(24px,3.4vw,34px);margin:0;line-height:1.3;font-weight:900}
+.sh p{margin:0;color:var(--sub);max-width:36em}
+.kick{display:block;font-size:13px;font-weight:700;color:var(--acc);letter-spacing:.08em;margin-bottom:4px;font-family:'Noto Sans JP'}
+/* 学年タブ */
+.gtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.gtabs button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-weight:900;font-size:15px;font-family:'Zen Maru Gothic';color:var(--ink)}
+.gtabs button i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:7px}
+.gtabs button.on{background:var(--c);border-color:var(--c);color:#fff}
+.gtabs button.on i{background:#fff}
+.setnote{font-size:13px;color:var(--sub);margin:-6px 0 16px}
+.setnote b{color:var(--ink)}
+/* 単元カード */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--card);border-radius:var(--r);padding:16px 16px 14px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:8px;border-top:6px solid var(--c)}
+.card .t{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--sub);font-weight:700}
+.card h3{margin:0;font-size:18px;line-height:1.4}
+.card details{font-size:13px;color:var(--sub)}
+.card summary{cursor:pointer;font-weight:700;list-style:none}
+.card summary::before{content:'＋ '}
+.card details[open] summary::before{content:'－ '}
+.card ol{margin:6px 0 0;padding-left:1.4em}
+.card .acts{display:flex;gap:8px;margin-top:auto;padding-top:6px}
+.card .acts a{flex:1;text-align:center;text-decoration:none;font-weight:900;font-size:14px;border-radius:11px;padding:9px 6px;font-family:'Zen Maru Gothic'}
+.card .acts .go{background:var(--ink);color:#fff}
+.card .acts .go:hover{background:var(--acc)}
+.card .acts .ed{background:#f6efe2;color:var(--ink)}
+.card .acts .ed:hover{background:#efe3cd}
+.terms h3.term{font-size:20px;margin:28px 0 12px;display:flex;align-items:center;gap:10px}
+.terms h3.term::before{content:'';width:12px;height:12px;border-radius:4px;background:var(--c)}
+.terms h3.term small{font-size:13px;color:var(--sub);font-weight:500;font-family:'Noto Sans JP'}
+/* 子どもの入口 */
+.kids{background:var(--ink);color:#fff;border-radius:32px;padding:38px;display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center}
+.kids h2{margin:0 0 8px;font-size:clamp(26px,3.6vw,38px);font-weight:900}
+.kids p{margin:0;color:#c9cfdc}
+.kids form{background:#fff;color:var(--ink);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.kids label{font-weight:900;font-family:'Zen Maru Gothic';font-size:17px}
+.kids input{font-size:22px;font-family:'Noto Sans JP';padding:12px 14px;border:2.5px solid #d9dee8;border-radius:14px;letter-spacing:.04em;width:100%}
+.kids input:focus{outline:none;border-color:var(--blue)}
+.kids .err{color:#d33;font-size:14px;min-height:1.4em;margin:0}
+.kids .hint{font-size:13px;color:var(--sub)}
+@media (max-width:760px){.kids{grid-template-columns:1fr;padding:26px}}
+/* できること */
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.fbox{background:var(--card);border-radius:24px;padding:26px;box-shadow:var(--sh)}
+.fbox h3{margin:0 0 12px;font-size:22px;display:flex;align-items:center;gap:10px}
+.fbox h3 span{font-size:26px}
+.fbox ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.fbox li{display:grid;grid-template-columns:26px 1fr;gap:8px}
+.fbox li::before{content:'✓';width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;font-weight:900;display:grid;place-items:center;font-size:13px;margin-top:2px}
+.fbox li b{display:block}
+.fbox li span{color:var(--sub);font-size:14px}
+@media (max-width:760px){.feat{grid-template-columns:1fr}}
+/* さがす */
+.find{position:relative;max-width:520px}
+.find input{width:100%;font-size:16px;padding:13px 16px 13px 44px;border:2px solid var(--line);border-radius:14px;background:#fff;font-family:inherit}
+.find input:focus{outline:none;border-color:var(--ink)}
+.find svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--sub)}
+#res{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border-radius:14px;box-shadow:0 18px 40px -12px #0003;max-height:340px;overflow:auto;z-index:20}
+#res a{display:flex;gap:10px;align-items:center;padding:10px 14px;text-decoration:none;border-bottom:1px solid #f1ece2}
+#res a:hover{background:#fff6e6}
+#res em{font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--c);border-radius:999px;padding:1px 9px;white-space:nowrap}
+#res small{color:var(--sub);margin-left:auto;font-size:12px;white-space:nowrap}
+#res p{margin:0;padding:12px 14px;color:var(--sub)}
+/* Q&A・フッター */
+.faq{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.faq div{background:var(--card);border-radius:18px;padding:18px 20px;box-shadow:var(--sh)}
+.faq b{display:block;font-family:'Zen Maru Gothic';font-size:16px;margin-bottom:4px}
+.faq span{color:var(--sub);font-size:14px}
+@media (max-width:760px){.faq{grid-template-columns:1fr}}
+footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--sub);font-size:14px}
+footer .in{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+footer a{font-weight:700;text-decoration:none;color:var(--ink)}
+footer .sp{margin-left:auto}
+</style>
+<style>
+@media screen{
+:root{--paper:#f5f9f8;--ink:#112f38;--bd:#112f38;--sub:#50686d;--acc:#007969;--accd:#00564f;--b:#007969;--bl:#e8f8f3;--line:#dbe7e4;--sh:0 4px 16px #173e3908;--r:16px}
+:focus-visible{outline:3px solid #1789bc;outline-offset:3px}
+button,a{transition:background-color .18s,box-shadow .18s,transform .18s}
+
+.hdr{background:#ffffffef}.hdr .in{height:72px}.hdr nav a.kid{background:var(--acc);border-radius:10px;padding:10px 16px}.hdr nav a:hover,#res a:hover{background:#e9f7f3}
+.hero{background:linear-gradient(95deg,#f2fbf7 24%,transparent),linear-gradient(#1372590b 1px,transparent 1px),linear-gradient(90deg,#1372590b 1px,transparent 1px),#e7f8f2;background-size:auto,32px 32px,32px 32px,auto;border-bottom:1px solid var(--line);padding:48px 0}
+.hero h1{font-size:clamp(40px,4.7vw,62px);letter-spacing:-.045em;line-height:1.27;margin:17px 0}
+.hero h1 em{color:var(--acc);background:none}
+.hero .lead{line-height:1.9;font-size:clamp(14px,1.24vw,17px)}
+.pill{background:none;color:#16685c;border:none;border-radius:0;padding:0;box-shadow:none}.pill+.pill{border-left:1px solid #abd4c8;padding-left:12px}.eyebrow{gap:12px}
+.btn.p,.btn.s,.btn.p:hover,.btn.s:hover{box-shadow:none;border:1px solid var(--acc);border-radius:12px}
+.btn.s{color:var(--acc)}.btn.p:hover,.hdr nav a.kid:hover{background:#00594f;color:white}.btn.s:hover{background:#dff4ec}
+.stats{margin-top:24px;gap:18px}.stats div{display:flex;align-items:baseline;gap:5px}.stats div+div{border-left:1px solid #c4dfd7;padding-left:18px}.stats b{font:700 23px Arial;color:var(--ink)}
+.art{filter:drop-shadow(0 12px 10px #14443410);overflow:visible}
+#now{padding-top:38px}.kick{font:700 11px Arial;letter-spacing:.16em;margin-bottom:8px}.sh h2{font-size:clamp(23px,2.5vw,30px)}
+.find{width:min(100%,360px);z-index:3}.find input{border-width:1px}
+.gtabs{display:grid;grid-template-columns:repeat(6,1fr)}
+.gtabs button{border-width:1px;border-radius:12px;font-size:16px;font-weight:700;padding:13px 0;font-family:inherit}
+.gtabs button.on{background:var(--ink);border-color:var(--ink);color:white}
+.gtabs button:hover{border-color:var(--acc)}
+.card,.steps li,.faq div,.fbox{border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh)}
+.card{padding:20px;gap:12px}.card:hover{box-shadow:0 8px 24px #12373210;border-color:#afcec6}
+.card .acts .ed,.steps li:before{background:#e7f6f1;color:#006a5c}.card .acts .go{background:var(--acc)}.card .acts .go:hover{background:#00574a}
+.steps{margin-bottom:52px}.kids{border-radius:22px}.kids form,.kids input{min-width:0}
+@media(max-width:860px){.hero .hg{grid-template-columns:1fr;gap:16px;text-align:center}.cta,.stats{justify-content:center}.hero p.lead,.art{margin-inline:auto}.art{max-width:320px;justify-self:center}.hero{padding:32px 0 20px}.find{width:100%;max-width:none}.hdr nav a:not(.kid){display:none}}
+@media(max-width:540px){.in{padding-inline:16px}.hdr .in{gap:4px;height:60px}.hdr .logo{font-size:clamp(12px,3.7vw,16px);gap:4px}.logo svg{width:24px}.hdr nav a.kid{padding:8px;font-size:11px}.hero .hg h1{font-size:9.7vw!important}.hero p.lead{font-size:3.48vw;margin-bottom:18px}.cta .btn{flex:1;padding:13px 0;font-size:3.4vw;justify-content:center}.stats{gap:9px;margin-top:16px}.stats div+div{padding-left:9px}.stats b{font-size:18px}.stats span,.pill{font-size:11px}.art{max-width:208px}.gtabs{gap:4px}.gtabs button{font-size:14px;border-radius:9px}.gtabs button i{display:none}.sh{gap:12px;margin-bottom:12px}#now{padding-top:24px}.kids{padding:16px;grid-template-columns:minmax(0,1fr)}}
+}</style></head>
+<body>
+<header class="hdr"><div class="in">
+<a class="logo" href="#top" aria-label="算数プリントメーカー"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="20" height="26" rx="4" fill="#fff" stroke="#112f38" stroke-width="2.4"/><path d="M10 10h10M10 15h10M10 20h6" stroke="#112f38" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="23" r="6.5" fill="#ff6b4a" stroke="#112f38" stroke-width="2.4"/><path d="M21.3 23.2l1.9 1.9 3.6-3.8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>算数プリントメーカー</a>
+<nav><a href="#now">今月のおすすめ</a><a href="#units">単元の一覧</a><a href="#feat">できること</a><a class="kid" href="#kids">タブレットで とく</a></nav>
+</div></header>
+
+<main id="top">
+<section class="hero"><div class="in hg">
+<div>
+<div class="eyebrow"><span class="pill">小学校 1〜6年</span><span class="pill">無料・登録なし</span><span class="pill">A4 で印刷</span></div>
+<h1>算数プリントを、<br><em>すぐにつくる。</em></h1><p class="lead">単元を選ぶと、問題と答えのプリントが完成。<br>QRコードからタブレットで解いて、丸つけまで。</p>
+<div class="cta"><a class="btn p" href="#now">今月のおすすめ ↓</a><a class="btn s" href="#units">単元一覧から選ぶ</a></div>
+<div class="stats"><div><b>102</b><span>単元</span></div><div><b>918</b><span>小テーマ</span></div><div><b>3</b><span>段階の難易度</span></div></div>
+</div>
+<svg class="art" viewBox="0 0 520 440" role="img" aria-label="印刷したプリントと、タブレットで○つけをしている画面">
+<circle cx="262" cy="224" r="198" fill="#c9efe3"/>
+<g fill="none" stroke-linecap="round" stroke-width="8"><path stroke="#008576" d="M338 45l30 12m-9-21-12 30"/><path stroke="#ff7354" d="M437 32l16 16m0-16-16 16"/><path stroke="#ffb622" d="M15 318h23m-11-12v24"/></g>
+<ellipse cx="270" cy="410" rx="220" ry="14" fill="#c5e6da"/>
+<g class="float">
+<g transform="rotate(-6 170 210)">
+<rect x="40" y="40" width="250" height="340" rx="14" fill="#fff" stroke="#112f38" stroke-width="3"/>
+<rect x="62" y="64" width="120" height="14" rx="7" fill="#112f38"/><rect x="200" y="62" width="66" height="20" rx="6" fill="none" stroke="#112f38" stroke-width="2.5"/>
+<g transform="translate(222 92)"><rect width="46" height="46" fill="#fff" stroke="#112f38" stroke-width="2"/><path d="M5 5h12v12H5zM29 5h12v12H29zM5 29h12v12H5z" fill="#112f38"/><path d="M22 6h3v6h-3zM22 22h6v3h-6zM31 26h4v10h-4zM22 31h4v8h-4z" fill="#112f38"/></g>
+<g font-family="'Zen Maru Gothic',sans-serif" font-weight="900" font-size="17" fill="#112f38">
+<circle cx="72" cy="116" r="11" fill="#112f38"/><text x="72" y="122" fill="#fff" text-anchor="middle" font-size="13">1</text><text x="92" y="122">48 ÷ 3 ＝</text>
+<circle cx="72" cy="166" r="11" fill="#112f38"/><text x="72" y="172" fill="#fff" text-anchor="middle" font-size="13">2</text><text x="92" y="172">3/4 ＋ 1/8 ＝</text>
+<circle cx="72" cy="216" r="11" fill="#112f38"/><text x="72" y="222" fill="#fff" text-anchor="middle" font-size="13">3</text>
+</g>
+<rect x="92" y="208" width="150" height="10" rx="5" fill="#e9e2d4"/><rect x="92" y="226" width="110" height="10" rx="5" fill="#e9e2d4"/>
+<path d="M98 300l40-50 34 30 46-62" fill="none" stroke="#008576" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M92 252v66h170" fill="none" stroke="#112f38" stroke-width="2.5"/>
+<rect x="92" y="336" width="80" height="3" fill="#112f38"/><rect x="186" y="336" width="80" height="3" fill="#112f38"/>
+</g></g>
+<g class="float2">
+<rect x="262" y="138" width="230" height="270" rx="26" fill="#112f38"/>
+<rect x="276" y="152" width="202" height="242" rx="14" fill="#f4faf8"/>
+<rect x="290" y="166" width="174" height="34" rx="10" fill="#008576"/><text x="304" y="189" font-family="'Zen Maru Gothic',sans-serif" font-weight="900" font-size="15" fill="#fff">4年 わり算</text>
+<g font-family="'Zen Maru Gothic',sans-serif" font-weight="900" font-size="15" fill="#112f38">
+<rect x="290" y="212" width="174" height="52" rx="10" fill="#fff" stroke="#008576" stroke-width="2.5"/><text x="302" y="244">48 ÷ 3 ＝</text><rect x="384" y="224" width="44" height="28" rx="7" fill="#e9f8f1"/><text x="406" y="244" text-anchor="middle">16</text>
+<circle cx="446" cy="238" r="11" fill="none" stroke="#ff6b4a" stroke-width="3.5"/>
+<rect x="290" y="274" width="174" height="52" rx="10" fill="#fff" stroke="#e6e0d4" stroke-width="2"/><text x="302" y="306">3/4 ＋ 1/8 ＝</text><rect x="404" y="286" width="44" height="28" rx="7" fill="#f4f1ea"/>
+<rect x="290" y="340" width="174" height="38" rx="12" fill="#ff6b4a"/><text x="377" y="365" text-anchor="middle" font-size="15" fill="#fff">答え合わせ</text>
+</g></g>
+<g class="float"><circle cx="470" cy="110" r="34" fill="#ffd84d" stroke="#112f38" stroke-width="3"/><path d="M455 110l10 10 19-20" fill="none" stroke="#112f38" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
+<path opacity="0" d="M300 92 q-30 -40 -80 -30" fill="none" stroke="#112f38" stroke-width="2.5" stroke-dasharray="4 7" stroke-linecap="round"/>
+<path opacity="0" d="M268 120l-4-14 14 4" fill="none" stroke="#112f38" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(150 268 112)"/>
+</svg>
+</div>
+
+</section>
+
+<section class="band" id="now"><div class="in">
+<div class="sh"><div><span class="kick">MONTHLY PICKS</span><h2 id="nowh">今月のおすすめ</h2></div>
+<div class="find"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="単元をさがす（分数・面積 など）" aria-label="単元をさがす" autocomplete="off"><div id="res" hidden></div></div></div>
+<div class="gtabs" id="gtabs" role="tablist" aria-label="学年"></div>
+<p class="setnote" id="setnote"></p>
+<div class="cards" id="nowcards"></div>
+</div></section>
+
+<section class="band" id="kids" style="padding-top:20px"><div class="in"><div class="kids">
+<div><span class="kick" style="color:#ffd84d">FOR KIDS</span><h2>タブレットで とこう</h2>
+<p>プリントの みぎうえの QRコードを、タブレットの カメラで よみとってね。よめないときは、プリントばんごうを いれてね。</p></div>
+<form id="kform" autocomplete="off"><label for="kcode">プリントばんごう</label>
+<input id="kcode" inputmode="text" placeholder="れい：4-3-10F-12345" aria-describedby="kerr">
+<p class="err" id="kerr" role="alert"></p>
+<button class="btn p" type="submit" style="justify-content:center">はじめる</button>
+<span class="hint">なまえや こたえは、どこにも おくられないよ。</span></form>
+</div></div></section>
+
+<section class="band" id="units"><div class="in">
+<div class="sh"><div><span class="kick">ALL UNITS</span><h2>単元の一覧</h2></div><p>どの単元にも小テーマが9つ。「すぐ印刷」は覚えている設定で、「えらんで作る」は小テーマや問題数をえらんでから作ります。</p></div>
+<div class="gtabs" id="gtabs2" role="tablist" aria-label="学年"></div>
+<div class="terms" id="terms"></div>
+</div></section>
+
+<section class="band" id="feat"><div class="in"><ol class="steps">
+<li><h3>単元をえらぶ</h3><p>学年と単元をえらんで「すぐ印刷」。問題数やむずかしさは、前に使った設定を覚えています。</p></li>
+<li><h3>印刷する</h3><p>問題と答えのプリントが A4 で出ます。クラスの人数分、1枚ずつちがう問題にもできます。</p></li>
+<li><h3>タブレットで○つけ</h3><p>プリントのQRを読むと、同じ問題をタブレットで解けます。答え合わせはその場で。</p></li>
+</ol></div><div class="in">
+<div class="sh"><div><span class="kick">FEATURES</span><h2>手間をへらして、<br>タブレットでも。</h2></div></div>
+<div class="feat">
+<div class="fbox" style="--c:var(--acc)"><h3><span aria-hidden="true">🖨️</span>印刷までの手間をへらす</h3><ul>
+<li><div><b>ワンタップで印刷</b><span>単元の「すぐ印刷」を押すと、問題と答えのプリントができて、そのまま印刷の画面が開きます。</span></div></li>
+<li><div><b>設定を覚える</b><span>問題数・むずかしさ・枚数は、このブラウザに覚えておきます。毎回えらび直さなくてOK。</span></div></li>
+<li><div><b>クラス分を1枚ずつちがう問題で</b><span>枚数を人数にすると、となりと答えが同じにならないプリントをまとめて作れます。</span></div></li>
+<li><div><b>学期のまとめ・リベンジプリント</b><span>テスト前のまとめや、まちがえた問題だけ数をかえたやり直しプリントも。</span></div></li>
+</ul></div>
+<div class="fbox" style="--c:var(--mint)"><h3><span aria-hidden="true">📱</span>タブレットで、その場で○つけ</h3><ul>
+<li><div><b>プリントにQRコード</b><span>タブレットのカメラで読むだけで、紙と同じ問題が開きます。</span></div></li>
+<li><div><b>答え合わせはその場で</b><span>入れた答えに○×がつき、まちがえた問題は数をかえてもう一度できます。</span></div></li>
+<li><div><b>電子黒板に大きく映す</b><span>QRを大きく表示して、クラス全員がいっせいに読みとれます。</span></div></li>
+<li><div><b>Classroom にもはれる</b><span>リンクをはれば、家庭学習や休んだ子の分にも使えます。</span></div></li>
+</ul></div>
+</div></div></section>
+
+<section class="band" style="padding-top:10px"><div class="in">
+<div class="sh"><div><span class="kick">Q&amp;A</span><h2>よくある質問</h2></div></div>
+<div class="faq">
+<div><b>お金や登録はいりますか？</b><span>いりません。ページを開くだけで使えます。</span></div>
+<div><b>子どもの名前や答えは送られますか？</b><span>送られません。問題づくりも○つけも、使っている端末のブラウザの中だけで行います。</span></div>
+<div><b>同じプリントをもう一度作れますか？</b><span>プリントの右上の「プリント番号」で、同じ問題をいつでも作り直せます。</span></div>
+<div><b>子どもに見せる漢字は？</b><span>問題・答え・タブレットの画面は、その学年までに習う漢字だけで書いています。</span></div>
+</div></div></section>
+</main>
+
+<footer><div class="in"><span>算数プリントメーカー</span><a href="https://yosukeohashi.github.io/sansu-kahoot/">算数クイズ（Kahoot!）の目次</a><a href="https://yosukeohashi.github.io/sansu-kahoot/rika.html">理科クイズの目次</a><span class="sp">小学校1〜6年 ・ 102単元</span></div></footer>
+
+<script>
+{
+const D=[{"g":1,"u":[{"no":1,"t":1,"n":"なかまづくりとかず","p":["どちらがおおい","5までのかず","10までのかず","かずとすうじ","かずのならび","0というかず","いくつといくつ①","いくつといくつ②","10はいくつといくつ"]},{"no":2,"t":1,"n":"なんばんめ","p":["まえからなんばんめ","うしろからなんばんめ","まえとうしろ","ひだりとみぎ","うえとした","いくつとなんばんめ","たてとよこ","まえになんにん","おはなしのもんだい"]},{"no":3,"t":1,"n":"あわせていくつ ふえるといくつ","p":["あわせていくつ","ブロックであわせよう","ふえるといくつ","たしざんのしき","こたえが5まで","こたえが10まで","0のたしざん","おはなしのもんだい","しきとおはなし"]},{"no":4,"t":1,"n":"のこりはいくつ ちがいはいくつ","p":["のこりはいくつ","ひきざんのしき","5までのひきざん","10までのひきざん","0のひきざん","ちがいはいくつ","ちがいのしき","おはなしのもんだい","たしざんかひきざんか"]},{"no":5,"t":1,"n":"どちらがながい","p":["ながい・みじかい","はしをそろえて","まっすぐにのばして","たかさくらべ","テープでくらべる","ますのいくつぶん","ますでくらべる","いくつぶんでくらべる","いちばんながいのは"]},{"no":6,"t":2,"n":"わかりやすくせいりしよう","p":["ばらばらをかぞえよう","なかまにわけよう","えグラフをよもう","いちばんおおいのは","いちばんすくないのは","ちがいはいくつ","おなじかずは","ならべかたをくらべよう","えグラフをつくろう"]},{"no":7,"t":2,"n":"10よりおおきいかず","p":["10といくつ","20までのかず","十いくつのしくみ","かずのせん","かずのならび","どちらが大きい","10+4と14−4","13+2と15−3","20より大きいかず"]},{"no":8,"t":2,"n":"なんじなんじはん","p":["ちょうどなんじ","なんじはん","ながいはりとみじかいはり","なんじ・なんじはん","とけいをえらぼう","いちにちのくらし","どちらがはやい","みじかいはりを見よう","じこくのじゅんばん"]},{"no":9,"t":2,"n":"3つのかずのけいさん","p":["ふえてふえて","3つのたしざん","へってへって","3つのひきざん","たしてひく","ひいてたす","いろいろなけいさん","おはなしをしきに","おはなしのもんだい"]},{"no":10,"t":2,"n":"どちらがおおい","p":["おなじ入れもので","おなじ入れものにうつす","うつしかえてくらべる","かたちのちがう入れもの","コップのいくつぶん","いくつぶんでくらべる","ちがいはいくつぶん","いちばんおおいのは","くらべかたをかんがえる"]},{"no":11,"t":2,"n":"たしざん","p":["10といくつ","9たすいくつ","8たすいくつ","7・6たすいくつ","さくらんぼけいさん","まえのかずをわける","いろいろなたしざん","カードあそび","おはなしのもんだい"]},{"no":12,"t":2,"n":"かたちあそび","p":["はこのかたち","つつのかたち","ボールのかたち","さいころのかたち","なかまわけ","ころがるかなつめるかな","かたちをうつしとろう","かたちをかぞえよう","かたちでつくろう"]},{"no":13,"t":2,"n":"ひきざん","p":["10からひく","10からひいてたす","11・12からひく","13・14からひく","15〜18からひく","ひいてひく","ブロックとカード","おはなしのもんだい","ちがいはいくつ"]},{"no":14,"t":3,"n":"おおきいかず","p":["10のまとまり","十のくらいと一のくらい","100というかず","かずのせん","かずのならび","どちらが大きい","100より大きいかず","なんじゅうのけいさん","54+3のけいさん"]},{"no":15,"t":3,"n":"どちらがひろい","p":["かさねてくらべる","ものをかさねてくらべる","ますのいくつぶん","ますのかずでくらべる","ちがいはいくつぶん","いちばんひろいのは","おなじひろさをさがそう","じんとりあそび","じんとりでかんがえる"]},{"no":16,"t":3,"n":"なんじなんぷん","p":["ながいはりでなんぷん","なんじなんぷん","1ぷんずつよもう","みじかいはりにちゅうい","いろいろなじこく","とけいをえらぼう","いちにちのくらし","どちらがはやい","はりとかず"]},{"no":17,"t":3,"n":"たしざんとひきざん","p":["なんばんめ","ぜんぶでなん人","うしろにはなん人","じぶんもかぞえる","ちがうもののたしざん","ちがうもののひきざん","〜よりおおい","〜よりすくない","ずとしき"]},{"no":18,"t":3,"n":"かたちづくり","p":["いろいたでつくろう","なにができたかな","あとなんまいでできるかな","せんのないかたち","いろいたをうごかそう","かぞえぼうでつくろう","ぼうのかずをくらべよう","てんとてんをむすんで","おなじかたちをさがそう"]}]},{"g":2,"u":[{"no":1,"t":1,"n":"ひょうとグラフ","p":["数をせいりしよう","ひょうを読もう","○のグラフをかこう","グラフを読もう","ちがいはいくつ","合わせていくつ","ひょうとグラフのよいところ","2つのひょうやグラフをくらべよう","読みとりもんだい"]},{"no":2,"t":1,"n":"たし算のひっ算","p":["ひっ算の書き方","くり上がりのないたし算","くり上がりのあるたし算","一のくらいが0になるたし算","2けた＋1けた","入れかえてもおなじ","まちがい見つけ","□にあてはまる数","おはなしのもんだい"]},{"no":3,"t":1,"n":"ひき算のひっ算","p":["ひっ算の書き方","くり下がりのないひき算","くり下がりのあるひき算","答えが1けたになるひき算","2けた−1けた","答えのたしかめ","まちがい見つけ","□にあてはまる数","文しょうもんだい"]},{"no":4,"t":1,"n":"長さ","p":["長さのくらべ方","1cmのいくつ分","1mmとめもり","ものさしのめもり","cmとmmのかきかえ","直線","長さのたし算","長さのひき算","長さのもんだい"]},{"no":5,"t":1,"n":"1000までの数","p":["100より大きい数の数え方","3けたの数の読み方・書き方","百・十・一のくらい","10が何こ・100が何こ","数の線","大小くらべ","1000という数","何十・何百の計算","数のならび方"]},{"no":6,"t":2,"n":"水のかさ","p":["かさをくらべよう","1dLのいくつ分","LとdL","mLというたんい","たんいのかんけい","たんいをかえよう","かさのたし算","かさのひき算","みのまわりのかさ"]},{"no":7,"t":2,"n":"時こくと時間","p":["時計のよみ方","何時何分を読もう","時こくと時間","1時間＝60分","何分後・何分前","かかった時間","午前と午後","1日は24時間","正午と1日"]},{"no":8,"t":2,"n":"計算のくふう","p":["たすじゅんじょ","かっこのあるしき","くふうしてたそう","何十のたし算","何十のひき算","何百のたし算ひき算","あん算でたし算","あん算でひき算","文しょうだいをしきに"]},{"no":9,"t":2,"n":"3けたのひっ算","p":["百にくり上がるたし算","2回くり上がるたし算","3けた＋1・2けた","百からくり下がるひき算","2回くり下がるひき算","十のくらいが0のひき算","3けた－2けた","ひっ算のまちがいさがし","文しょうだい"]},{"no":10,"t":2,"n":"長方形と正方形","p":["三角形と四角形","へんとちょう点","直角","長方形","正方形","直角三角形","方がんにかこう","形を切る・合わせる","へんの長さ"]},{"no":11,"t":2,"n":"かけ算(1)","p":["1つ分といくつ分","かけ算のしき","ばい","5のだん","2のだん","3のだん","4のだん","かけられる数とかける数","文しょうだい"]},{"no":12,"t":2,"n":"かけ算(2)","p":["6のだん","7のだん","8のだん","9のだん","1のだん","九九のひょう","かけ算のきまり","九九をこえるかけ算","ばい・同じ数ずつ"]},{"no":13,"t":3,"n":"4けたの数","p":["1000より大きい数","千のくらい","0のある数","数のしくみ","100がいくつ","数の線","どちらが大きい","何百のけいさん","10000という数"]},{"no":14,"t":3,"n":"長いものの長さのたんい","p":["1mってどれくらい","mとcmでよもう","cmだけであらわそう","mとcmであらわそう","どちらが長い","長さのたし算","長さのひき算","たんいをえらぼう","文しょうもんだい"]},{"no":15,"t":3,"n":"たし算とひき算","p":["図をよもう","ふえるといくつ","ふえる前はいくつ","ふえたのはいくつ","のこりとへった数","へる前はいくつ","どの図かな","図にあうしき","たすのかなひくのかな"]},{"no":16,"t":3,"n":"分数","p":["1/2をしろう","1/4をしろう","1/8をしろう","同じ大きさに分けたかな","おり紙で考えよう","テープで考えよう","いくつ分でもとの大きさ","大きさくらべ","ものの数の分数"]},{"no":17,"t":3,"n":"はこの形","p":["めんの数と形","同じ形のめん","めんを組み合わせて","へんとちょう点","へんの長さ","ひごとねん土玉","さいころの形","はこをひらいた図","むかい合うめん"]}]},{"g":3,"u":[{"no":1,"t":1,"n":"かけ算","p":["かける数が1ふえると","入れかえても同じ","分けて計算","0のかけ算","10のかけ算","九九をこえるかけ算","□にあてはまる数","○の数をくふうして","文章題"]},{"no":2,"t":1,"n":"時こくと時間","p":["時こくと時間のちがい","〇分後の時こく","〇分前の時こく","正午をまたぐ","時間のもとめ方","時間のたし算","1分＝60秒","秒と何分何秒","時計と文章題"]},{"no":3,"t":1,"n":"わり算","p":["同じ数ずつ分ける","何人に分けられる","わり算の式とことば","九九を使って答えを見つける","1や0のわり算","わり算とかけ算のかんけい","図からわり算の式","答えが九九をこえるわり算","文章題・どちらの分け方"]},{"no":4,"t":1,"n":"たし算とひき算の筆算","p":["3けたのたし算","くり上がり2回のたし算","答えが4けたになるたし算","3けたのひき算","くり下がり2回のひき算","十のくらいが0のひき算","4けたのたし算・ひき算","筆算のまちがい見つけ","文章題"]},{"no":5,"t":1,"n":"長さ","p":["まきじゃくとものさし","まきじゃくのめもり","1km＝1000m","kmとm・mとcmのかきかえ","道のりときょり","長さのたし算","長さのひき算","長さのくらべ","地図の文章題"]},{"no":6,"t":2,"n":"あまりのあるわり算","p":["あまりのいみ","九九で答えを見つける","あまりとわる数","答えのたしかめ","計算れんしゅう","何人に分けられる？","1ふやす文章題","あまりはすてる文章題","ふやす？そのまま？"]},{"no":7,"t":2,"n":"大きい数","p":["一万のくらい","千・一万のいくつ分","十万・百万・千万","大きい数の読み書き","数直線","＞・＜で大小くらべ","10倍・100倍","10でわった数","何千・何万の計算"]},{"no":8,"t":2,"n":"かけ算の筆算(1)","p":["何十・何百のかけ算","くり上がりのない筆算","くり上がりのある筆算","答えが3けたになる筆算","3けた×1けたの筆算","0のある数のかけ算","暗算と計算のくふう","筆算のまちがいさがし","文章題"]},{"no":9,"t":2,"n":"円と球","p":["円の中心と半けい","直けい","半けいと直けいの計算","コンパスで円をかく","コンパスで長さをうつす","円の中にならべた円","球の中心と半けい","球の直けいをはかる","箱にボールをならべる"]},{"no":10,"t":2,"n":"小数","p":["はしたと0.1L","小数と小数点","0.1のいくつ分","数直線と小数","小数の大小","cmとmmを小数で","小数のたし算","小数のひき算","小数の筆算"]},{"no":11,"t":2,"n":"重さ","p":["重さのくらべ方","1gのいくつ分","はかりの読み方","いろいろなはかり","kgとg","重さの計算","入れものの重さ","重いものt","たんいのしくみ"]},{"no":12,"t":3,"n":"分数","p":["等分した長さ","分母と分子","かさと分数","数直線と分数","1と等しい分数","分数と小数","分数の大小","分数のたし算","分数のひき算"]},{"no":13,"t":3,"n":"□を使った式","p":["たし算の場面を式に","たし算の□をもとめる","ひき算の場面を式に","ひき算の□をもとめる","かけ算の場面を式に","かけ算の□をもとめる","わり算の□","テープ図と線分図","場面に合う式えらび"]},{"no":14,"t":3,"n":"2けたをかける筆算","p":["何十をかける計算","2けた×2けたの筆算","筆算のしくみ","くり上がりのある筆算","答えが4けたになる筆算","3けた×2けたの筆算","0のある数のかけ算","計算のくふう","文章題"]},{"no":15,"t":3,"n":"三角形と角","p":["二等へん三角形と正三角形","三角形を見分ける","ストローで作る三角形","コンパスを使ったかき方","円と三角形","ちょう点・へん・角","二等へん三角形の角","正三角形の角と三角じょうぎ","三角形のしきつめ"]},{"no":16,"t":3,"n":"ぼうグラフと表","p":["正の字で数えよう","表にまとめよう","ぼうグラフを読もう","1目もりの大きさ","ぼうグラフのかき方","いろいろなぼうグラフ","表を1つにまとめよう","まとめた表の合計","ぼうグラフをくらべよう"]}]},{"g":4,"u":[{"no":1,"t":1,"n":"大きい数のしくみ","p":["億の位","兆の位","大きい数の読み方","数字で書く","10倍・100倍・10でわる","数直線のめもり","大小くらべ","カードで数をつくる","大きい数の計算"]},{"no":2,"t":1,"n":"折れ線グラフと表","p":["折れ線グラフってなに？","めもりの読み方","変わり方の大きさ","いちばん大きく変わったところ","波線の入ったグラフ","2本のグラフをくらべる","ぼうグラフと折れ線グラフ","2つのことがらの表","表の合計を読む"]},{"no":3,"t":1,"n":"わり算の筆算(1)","p":["何十・何百のわり算","2けた÷1けた・あまりなし","2けた÷1けた・あまりあり","3けた÷1けた","商に0が立つ","商が百の位に立たない","たしかめの式","わり算の暗算","あまりの使い方"]},{"no":4,"t":1,"n":"角の大きさ","p":["角の大きさってなに？","分度器の読み方","直角と180°・360°","180°より大きい角","向かい合った角・となりの角","三角じょうぎの角","三角じょうぎを組み合わせた角","時計のはりの角","角のかき方"]},{"no":5,"t":1,"n":"小数のしくみ","p":["1/100の位","1/1000の位","小数の読み方としくみ","いくつ集めた数","小数と数直線","小数の大小くらべ","10倍・1/10の大きさ","単位をかえる","小数のたし算・ひき算"]},{"no":6,"t":2,"n":"わり算の筆算(2)","p":["何十でわる計算","2けた÷2けた","かりの商の直し方","商が1けたのわり算","商が2けたのわり算","商に0がたつわり算","わり算のせいしつ","0を消して計算","たしかめと文しょう題"]},{"no":7,"t":2,"n":"倍の見方","p":["何倍かをもとめる","何倍の大きさをもとめる","テープ図と数直線図","□を使った式","もとにする大きさ","かけ算かわり算か","2回の倍","2回の倍ともとの大きさ","倍でくらべる"]},{"no":8,"t":2,"n":"すい直・平行と四角形","p":["すい直の意味","平行の意味とはば","方がんで見つけよう","すい直・平行のかき方","平行な直線と角","台形と平行四辺形","平行四辺形のせいしつ","ひし形","対角線となかま分け"]},{"no":9,"t":2,"n":"がい数","p":["がい数とは","四しゃ五入","上から○けた","がい数のはんい","切り上げ・切りすて","ぼうグラフとがい数","和と差の見積もり","目的に合わせた見積もり","積と商の見積もり"]},{"no":10,"t":2,"n":"計算のきまり","p":["かっこのある式","×・÷を先に計算","計算のじゅんじょ","1つの式に表す","図と式","交かん・結合のきまり","分配のきまり","くふうして計算","かけ算・わり算のせいしつ"]},{"no":11,"t":2,"n":"面積","p":["面積と1cm²","長方形・正方形の面積","たて・よこの長さ","面積とまわりの長さ","組み合わせた図形","大きな面積m²","アール・ヘクタール","平方キロメートル","面積の単位の関係"]},{"no":12,"t":3,"n":"分数","p":["1より大きい分数","真分数・かぶん数・帯分数","数直線と分数","かぶん数を帯分数に","帯分数をかぶん数に","分数の大きさくらべ","大きさの等しい分数","分数のたし算","分数のひき算"]},{"no":13,"t":3,"n":"変わり方調べ","p":["2つの量を表に","和がいつも同じ","差がいつも同じ","何倍になるか","□と○の式に表す","式から求める","折れ線グラフに表す","ぼうの数のきまり","だんの数のきまり"]},{"no":14,"t":3,"n":"小数のかけ算","p":["0.1のいくつ分","小数×1けたの筆算","積の小数点","0のしまつ","小数×2けた","1/100の位×整数","積の見当","かけ算の文章題","図や表で考える"]},{"no":15,"t":3,"n":"小数のわり算","p":["0.1のいくつ分","小数÷1けたの筆算","一の位に0がたつ","1/100の位のわり算","小数÷2けた","あまりのあるわり算","わり進むわり算","商をがい数で","何倍かを小数で"]},{"no":16,"t":3,"n":"直方体と立方体","p":["直方体と立方体","面・へん・ちょう点","見取図","直方体のてん開図","立方体のてん開図","重なる点とへん","面と面の関係","へんと面の関係","位置の表し方"]}]},{"g":5,"u":[{"no":1,"t":1,"n":"整数と小数","p":["整数と小数のしくみ","小数のいくつ分","10倍・100倍・1000倍","1/10・1/100・1/1000","0をつけたす・とる","何倍・何分の1かな","数字カードで数づくり","長さの単位","重さ・かさの単位"]},{"no":2,"t":1,"n":"体積","p":["1cm³のいくつ分","直方体の体積","立方体の体積","たて・横・高さを求める","組み合わせた形の体積","1m³と大きな体積","m³とcm³の関係","体積とL・mL・dL","内のりと容積"]},{"no":3,"t":1,"n":"比例","p":["ともなって変わる量","2倍・3倍になると","比例の表をうめる","比例しているかな","きまった数を見つける","□と○の式に表す","式を使って求める","まい数と重さ・代金","時間と深さ・道のり"]},{"no":4,"t":1,"n":"小数のかけ算","p":["整数×小数","小数×小数のしくみ","小数×小数の筆算","積の小数点","0のしまつ","1より小さい数をかける","面積・体積","計算のきまり","かけ算の文章題"]},{"no":5,"t":1,"n":"小数のわり算","p":["整数÷小数","わる数を整数に","小数÷小数の筆算","小数点の移し方","わり進むわり算","商の大きさと文章題","あまりのあるわり算","商をがい数で","小数倍"]},{"no":6,"t":2,"n":"合同な図形","p":["合同の意味","対応するちょう点・辺・角","合同な図形の辺と角","3つの辺でかく","2つの辺と間の角でかく","1つの辺と両はしの角","かくのに必要なこと","四角形と対角線","合同な四角形としきつめ"]},{"no":7,"t":2,"n":"図形の角","p":["三角形の角の和","三角形の角を求める","二等辺・正三角形の角","直角三角形の角","外側の角","四角形の角の和","四角形の角を求める","多角形の角の和","三角じょうぎの角"]},{"no":8,"t":2,"n":"整数の性質","p":["ぐう数とき数","数直線とぐう数・き数","倍数","公倍数","最小公倍数","公倍数の文章題","約数","公約数と最大公約数","公約数の文章題"]},{"no":9,"t":2,"n":"分数と小数・整数","p":["わり算と分数","等しく分けた1つ分","何倍かを分数で","分数を小数で","わり切れないとき","小数を分数で","整数を分数で","数直線で表そう","分数と小数の大小"]},{"no":10,"t":2,"n":"分数のたし算とひき算","p":["大きさの等しい分数","約分のしかた","通分と最小公倍数","分数の大小くらべ","分母のちがうたし算","分母のちがうひき算","帯分数のたし算ひき算","3つの分数の計算","時間を分数で表す"]},{"no":11,"t":2,"n":"平均","p":["ならして等しく","平均の求め方","0をふくむ平均","小数になる平均","平均から合計","グラフや表と平均","歩はばを求める","歩はばときょり","あと何点で平均"]},{"no":12,"t":2,"n":"単位量あたりの大きさ","p":["こみぐあいをくらべる","1m²あたり・1人あたり","人口みつ度","1Lあたりの道のり","1mあたりの重さ・ねだん","どちらが安い？","全体を求めよう","いくつ分を求めよう","とれ高をくらべよう"]},{"no":13,"t":2,"n":"速さ","p":["速さのくらべ方","速さを求める","秒速・分速・時速","速さの変かん","道のりを求める","時間を求める","3つの量の関係","乗り物と動物の速さ","仕事の速さ"]},{"no":14,"t":3,"n":"面積","p":["平行四辺形の面積","平行四辺形の高さ","三角形の面積","外にある三角形の高さ","台形の面積","ひし形の面積","分けて求める面積","高さや底辺を求める","面積と底辺の比例"]},{"no":15,"t":3,"n":"わり合","p":["わり合とは","わり合を求める","百分率","歩合","比べる量を求める","もとにする量を求める","3つの量の関係","ねびきとわりまし","わり合の文章題"]},{"no":16,"t":3,"n":"帯グラフと円グラフ","p":["帯グラフを読もう","円グラフを読もう","部分どうしをくらべる","百分率を求めよう","合計を100%にしよう","グラフのかき方","わり合から量を求める","2つの帯グラフ","目的に合うグラフ"]},{"no":17,"t":3,"n":"変わり方調べ","p":["ともなって変わる2つの量","表を横に見てきまり","表をたてに見てきまり","□と○の式に表す","比例かどうか調べる","ぼうの数を調べる","だんの数とまわりの長さ","いろいろな場面の式","式を使って求める"]},{"no":18,"t":3,"n":"正多角形と円周","p":["正多角形とは","正多角形のまわりの長さ","中心の角でかく","正六角形と半径","円周と直径","円周を求める","円周から直径を求める","直径と円周の比例","半円や4等分した形"]},{"no":19,"t":3,"n":"角柱と円柱","p":["角柱と円柱とは","角柱の名前","底面と側面","ちょう点・辺・面の数","平行・すい直と高さ","円柱の特ちょう","見取図","角柱のてん開図","円柱のてん開図"]}]},{"g":6,"u":[{"no":1,"t":1,"n":"対しょうな図形","p":["線対しょうな図形","対しょうのじく","対応する点・辺・角","じくと対応する点","点対しょうな図形","点対しょうの対応","対しょうの中心","多角形と対しょう","対しょうな図形のかき方"]},{"no":2,"t":1,"n":"文字と式","p":["数量をxで表す","式が表す場面","たし算ひき算のx","かけ算わり算のx","xとyの関係の式","yの値を求める","xの値を求める","図形の式を読む","代金の式を読む"]},{"no":3,"t":1,"n":"分数のかけ算","p":["分数×整数","分数×整数と約分","分数÷整数","分数÷整数と約分","分数×分数","約分・整数・帯分数","積の大きさと3つの積","面積と体積","計算のきまりと逆数"]},{"no":4,"t":1,"n":"分数のわり算","p":["わり算の式と意味","逆数をかけて計算","とちゅうで約分","整数÷分数","帯分数のわり算","商の大きさ","×と÷のまじった計算","小数と分数の計算","分数の倍"]},{"no":5,"t":1,"n":"データの調べ方","p":["平均値","ドットプロット","最ひん値","中央値","代表値でくらべよう","度数分布表をつくろう","度数分布表を読もう","柱状グラフ","目的に合った代表値"]},{"no":6,"t":2,"n":"比","p":["比の表し方","比の値","等しい比","比を簡単にする","小数・分数の比","一方の量を求める","全体を比で分ける","ドレッシングとジュース","テープ図で考える"]},{"no":7,"t":2,"n":"拡大図と縮図","p":["拡大図と縮図とは","何倍・何分の一","対応する点・辺・角","方眼を使ったかき方","辺や角を使ったかき方","1つの点を中心に","縮尺の表し方","地図と実際の長さ","縮図で高さを求める"]},{"no":8,"t":2,"n":"円の面積","p":["面積のおよその見当","円を長方形に近づける","半径から面積を求める","直径から面積を求める","半円と4分の1の円","円周から面積を求める","ドーナツ形の面積","組み合わせた形の面積","面積から半径を求める"]},{"no":9,"t":2,"n":"角柱と円柱の体積","p":["直方体から考える","三角柱の体積","四角柱の体積","円柱の体積","展開図・見取図から","組み合わせた立体","くりぬいた立体","体積から高さを求める","容積"]},{"no":10,"t":2,"n":"およその面積と体積","p":["方眼で数える","三角形・四角形とみる","円とみる","組み合わせた形とみる","地図の縮尺と面積","がい数にして計算","面積と体積の単位","およその体積","どの形とみるか"]},{"no":11,"t":2,"n":"比例と反比例","p":["比例の意味","比例の表","比例の式","比例のグラフ","グラフの読み取り","比例を使って","反比例の意味と表","反比例の式","反比例のグラフと見分け"]},{"no":12,"t":3,"n":"並べ方と組み合わせ方","p":["3人の並び方","4人の並び方","えらんで並べる","数字カードで数づくり","コインの表とうら","試合の組み合わせ","えらび方の組み合わせ","並べ方と組み合わせ方","代金の組み合わせ"]},{"no":13,"t":3,"n":"数と計算のしあげ","p":["整数と大きな数","小数と分数のしくみ","ぐう数・き数と倍数","約数と公約数","計算のじゅんじょときまり","整数と小数の計算","分数の計算","がい数と見積もり","分数・小数・整数の関係"]},{"no":14,"t":3,"n":"図形のしあげ","p":["三角形と四角形の性質","角の大きさ","合同な図形","対しょうな図形","拡大図と縮図・縮尺","多角形の面積","円周と円の面積","立体と展開図","角柱と円柱の体積"]},{"no":15,"t":3,"n":"量と変化のしあげ","p":["長さ・重さ・かさの単位","面積・体積の単位","時間と時こく","単位量あたりの大きさ","速さ・道のり・時間","わり合と百分率","比と比の値・比の利用","比例の表・式・グラフ","反比例と関係の見分け"]},{"no":16,"t":3,"n":"データのしあげ","p":["表に整理しよう","ぼうグラフ","折れ線グラフ","帯グラフと円グラフ","平均","代表値","度数分布表と柱状グラフ","目的に合うグラフ","グラフから言えること"]}]}];
+const GC=g=>`var(--g${g})`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const LV={K:"基本だけ",F:"ふつう",C:"チャレンジあり"};
+/* 今の学期（4〜8月=1学期、9〜12月=2学期、1〜3月=3学期） */
+const mo=new Date().getMonth()+1, TERM=mo>=4&&mo<=8?1:mo>=9?2:3;
+let G=+(localStorage.getItem("sansuGrade")||0)||1;
+let set={};try{set=JSON.parse(localStorage.getItem("sansuPrint")||"{}")}catch(e){}
+document.getElementById("setnote").innerHTML="「すぐ印刷」の設定：<b>"+(set.n||10)+"問・"+(LV[set.lv]||"ふつう")+"・"+(set.sheets||1)+"枚</b>"+((set.qr??true)?"・QRつき":"")+"（学年のページでかえると、ここにも反映されます）";
+document.getElementById("nowh").textContent=`今月のおすすめ（${TERM}学期の単元）`;
+const card=(g,u)=>`<article class="card" style="--c:${GC(g)}" id="g${g}u${u.no}"><div class="t"><span>${g}年 ・ ${u.t}学期</span><span>${u.p.length}テーマ</span></div><h3>${esc(u.n)}</h3><details><summary>小テーマを見る</summary><ol>${u.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ol></details><div class="acts"><a class="go" href="${g}.html?u=${u.no}&go=print">すぐ印刷</a><a class="ed" href="${g}.html?u=${u.no}">えらんで作る</a></div></article>`;
+function tabs(id,on){
+ const el=document.getElementById(id);
+ el.innerHTML=D.map(x=>`<button role="tab" aria-selected="${x.g===G}" class="${x.g===G?"on":""}" style="--c:${GC(x.g)}" data-g="${x.g}"><i></i>${x.g}年</button>`).join("");
+ el.querySelectorAll("button").forEach(b=>b.onclick=()=>{G=+b.dataset.g;localStorage.setItem("sansuGrade",G);draw()});
+}
+function draw(){
+ tabs("gtabs");tabs("gtabs2");
+ const x=D.find(d=>d.g===G);
+ document.getElementById("nowcards").innerHTML=x.u.filter(u=>u.t===TERM).map(u=>card(G,u)).join("");
+ document.getElementById("terms").innerHTML=[1,2,3].map(t=>`<h3 class="term" style="--c:${GC(G)}">${G}年 ${t}学期<small>${x.u.filter(u=>u.t===t).length}単元</small></h3><div class="cards">${x.u.filter(u=>u.t===t).map(u=>card(G,u)).join("")}</div>`).join("")+
+  `<p style="margin-top:26px"><a class="btn s" href="${G}.html">${G}年のページを開く（学期のまとめ・リベンジプリントも）</a></p>`;
+}
+draw();
+/* さがす */
+const all=[];D.forEach(x=>x.u.forEach(u=>all.push({g:x.g,u,k:x.g+"年 "+u.t+"学期 "+u.n+" "+u.p.join(" ")})));
+const q=document.getElementById("q"),res=document.getElementById("res");
+q.addEventListener("input",()=>{
+ const w=q.value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).trim().split(/\s+/).filter(Boolean);
+ if(!w.length){res.hidden=true;return}
+ const hit=all.filter(a=>w.every(s=>a.k.includes(s))).slice(0,40);
+ res.hidden=false;
+ res.innerHTML=hit.length?hit.map(a=>`<a href="${a.g}.html?u=${a.u.no}"><em style="--c:${GC(a.g)}">${a.g}年</em><span>${esc(a.u.n)}</span><small>えらんで作る →</small></a>`).join(""):"<p>見つかりませんでした。ほかの言葉でさがしてください。</p>";
+});
+document.addEventListener("pointerdown",e=>{if(!e.target.closest(".find"))res.hidden=true});
+q.addEventListener("keydown",e=>{if(e.key==="Escape")res.hidden=true});
+/* 子どもの入口：プリント番号の先頭が学年 */
+document.getElementById("kform").addEventListener("submit",e=>{
+ e.preventDefault();
+ const v=document.getElementById("kcode").value.replace(/[０-９Ａ-Ｚａ-ｚ－ー―]/g,c=>c==="－"||c==="ー"||c==="―"?"-":String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\s/g,"");
+ const m=/^([1-6])-[0-9A-Za-z]+-[0-9A-Za-z]+-\d+$/.exec(v);
+ if(!m){document.getElementById("kerr").textContent="ばんごうを たしかめてね（れい：4-3-10F-12345）";return}
+ location.href=m[1]+".html?p="+encodeURIComponent(v);
+});
+}
+</script>
+</body>
+</html>
