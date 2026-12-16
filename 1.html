@@ -109,6 +109,10 @@ table.dv tr.dd td.ad { color: #c0392b; }
 
 /* 長いプリントだけ：行間・計算スペースを少しつめる（図は読めるよう小さくしない。fitSheets が tight をつける） */
 .sheet.tight .pb.m .sp { height: 56px; }
+/* 答えらんがあるときの計算スペースは半分 */
+.pb.m .sp.h { height: 40px; }
+.pb.l .sp.h { height: 18px; }
+.sheet.tight .pb.m .sp.h { height: 28px; }
 .sheet.tight .pb .bd { line-height: 1.5; }
 .sheet.tight .pb { padding: 3px 0 4px; }
 
@@ -897,7 +901,7 @@ var SHEET = (function () {
       /* どの問題も、答えは右はしの「答え［　］」に書く（式のある問題は、左に式のらん） */
       if (p.shiki) h += '<div class="sp"></div><div class="ar"><div class="f"><b>' + KT('式') + '</b><i></i></div>' + ansRow(p.inputs && p.inputs.length ? p.inputs : [{ value: '00000' }]) + '</div>';
       else if (p.choices) h += ansRow([{ value: 'ア' }]);
-      else if (needRow(p)) h += (p.inline || (p.size || 's') === 's' ? '' : '<div class="sp"></div>') + ansRow(p.inputs);
+      else if (needRow(p)) h += (p.inline || (p.size || 's') === 's' ? '' : '<div class="sp h"></div>') + ansRow(p.inputs);
       else if (!p.inline) h += '<div class="sp"></div>';
     }
     return h + '</div></div>';
@@ -6492,13 +6496,37 @@ function renderView() {
   var sm = bar.querySelector('.ttl small'); if (sm) sm.textContent += '　／　' + note;
   fitView();
 }
-/* 1まいのプリントが A4 1ページ（印刷できる高さ 279mm）におさまるよう、長いときは縮める。
-   縮めすぎて読みにくくならないよう 80% までにし、それでも長いときは 2ページ以上になる。 */
-var A4H = 279 * 96 / 25.4, ZMIN = 0.8;
+/* 1まいのプリントを A4（印刷できる高さ 279mm・はば 190mm）にぴったり合わせる。
+   ・縮めるときは、そのぶんプリントのはばを広げてから縮める（印刷すると、いつも A4 のはばいっぱい）。
+     はばが広がると行が短くなるので、縮める量も少なくてすむ。
+   ・読みやすさのため 80% より小さくはしない。それでも1ページに入らないときは、
+     問題の行ごとにページを分け、いちばん少ないページ数で、いちばん大きな文字になる倍率をえらぶ。 */
+var A4H = 279 * 96 / 25.4, ZMIN = 0.8, SHW = 190;
+function sheetRows(sh) {          /* 問題の「行」（2列の横ならび）ごとの上と下。プリントの上からの位置 */
+  var rows = [];
+  sh.querySelectorAll('.probs > .pb').forEach(function (pb) {
+    var t = pb.offsetTop, b = t + pb.offsetHeight, last = rows[rows.length - 1];
+    if (last && Math.abs(last.t - t) < 2) last.b = Math.max(last.b, b); else rows.push({ t: t, b: b });
+  });
+  return rows;
+}
+function pagesAt(sh, z) {         /* はば 190/z mm で並べたとき、z 倍で何ページになるか（行の途中では切らない） */
+  sh.style.width = SHW / z + 'mm';
+  var H = sh.offsetHeight, cap = A4H / z, rows = sheetRows(sh), shift = 0, pages = 1;
+  var tail = rows.length ? H - rows[rows.length - 1].b : 0;
+  rows.forEach(function (rw) {
+    var t = rw.t + shift, b = rw.b + shift;
+    if (b > pages * cap && rw.b - rw.t <= cap && t > (pages - 1) * cap) { shift += pages * cap - t; pages++; }
+    else while (b > pages * cap) pages++;
+  });
+  var end = (rows.length ? rows[rows.length - 1].b + shift : H) + tail;
+  if (end > pages * cap) pages++;
+  return { pages: pages, h: H };
+}
 function fitSheets(root) {
   var r = { z: 1, pages: 1 };
   root.querySelectorAll('.sheet').forEach(function (sh) {
-    sh.style.zoom = ''; sh.style.minHeight = '0'; sh.classList.remove('tight');
+    sh.style.zoom = ''; sh.style.width = ''; sh.style.minHeight = '0'; sh.classList.remove('tight');
     sh.querySelectorAll('.pb.wt').forEach(function (pb) {
       var els = pb.querySelectorAll('.fg svg, table');
       pb.classList.add('w');
@@ -6511,14 +6539,21 @@ function fitSheets(root) {
     var h = sh.offsetHeight;
     if (h > A4H * 1.1) {          /* 長いときは図と計算スペースを小さくしてみる */
       sh.classList.add('tight');
-      var h2 = sh.offsetHeight;
-      if (h2 < h) h = h2; else sh.classList.remove('tight');
+      if (sh.offsetHeight >= h) sh.classList.remove('tight');
     }
-    var z = h <= A4H ? 1 : Math.max(ZMIN, Math.floor(A4H / h * 100) / 100);
-    var pages = Math.max(1, Math.ceil(h * z / A4H - 0.005));
-    if (z < 1) sh.style.zoom = z;
-    sh.style.minHeight = pages === 1 ? (A4H - 6) / z + 'px' : '0';
-    r.z = Math.min(r.z, z); r.pages = Math.max(r.pages, pages);
+    var best = null, z, p;
+    for (z = 1; z >= ZMIN - 0.001; z = Math.round((z - 0.02) * 100) / 100) {   /* まず1ページに入る、いちばん大きな倍率 */
+      p = pagesAt(sh, z);
+      if (p.pages === 1) { best = { z: z, pages: 1 }; break; }
+    }
+    if (!best) [1, 0.95, 0.9, 0.85, 0.8].forEach(function (z2) {               /* 入らないときは、ページ数が少なく文字が大きい倍率 */
+      var q = pagesAt(sh, z2);
+      if (!best || q.pages < best.pages) best = { z: z2, pages: q.pages };
+    });
+    sh.style.width = best.z < 1 ? SHW / best.z + 'mm' : '';
+    if (best.z < 1) sh.style.zoom = best.z;
+    sh.style.minHeight = best.pages === 1 ? (A4H - 6) / best.z + 'px' : '0';
+    r.z = Math.min(r.z, best.z); r.pages = Math.max(r.pages, best.pages);
   });
   return r;
 }
