@@ -21,12 +21,15 @@
 <style>
 /* ===== プリント（問題・答え）と部品の見た目 ===== */
 .sheet { width: 190mm; min-height: 277mm; margin: 0 auto 16px; background: #fff; padding: 8mm 10mm 7mm; box-sizing: border-box; color: #111; font-family: 'Noto Sans JP', sans-serif; position: relative; }
-.sheet .hd { display: flex; align-items: flex-end; gap: 10px; border-bottom: 2.5px solid #111; padding-bottom: 5px; margin-bottom: 4px; }
+.sheet .hd { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; border-bottom: 2.5px solid #111; padding-bottom: 6px; margin-bottom: 4px; }
 .sheet .hd h1 { font-size: 18px; margin: 0; flex: 1 1 auto; min-width: 12em; line-height: 1.35; }
 .sheet .hd h1 small { display: block; font-size: 12px; font-weight: 500; color: #444; }
-.sheet .hd .nm { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; font-size: 13px; }
-.sheet .hd .nm span { border-bottom: 1px solid #111; min-width: 34px; padding: 0 2px 2px; }
-.sheet .hd .nm .w { min-width: 120px; }
+.sheet .hd .nm { order: 9; flex: 1 1 100%; display: flex; gap: 7mm; align-items: flex-end; font-size: 14px; line-height: 1; }
+.sheet .hd .nm .f { display: flex; align-items: flex-end; gap: 1mm; white-space: nowrap; }
+.sheet .hd .nm i { display: inline-block; width: 11mm; height: 8mm; border-bottom: 1px solid #111; }
+.sheet .hd .nm i.s { width: 8mm; }
+.sheet .hd .nm .n { flex: 1; }
+.sheet .hd .nm i.w { flex: 1; margin-left: 2mm; }
 .sheet .hd .qrb { flex: none; display: flex; align-items: center; gap: 3px; font-size: 8.5px; line-height: 1.25; color: #444; }
 .sheet .hd .qrb svg { width: 17mm; height: 17mm; display: block; margin: -1mm 0; }
 .sheet .hd .sc { border: 1.5px solid #111; border-radius: 8px; width: 64px; height: 44px; font-size: 11px; position: relative; flex: none; }
@@ -870,9 +873,12 @@ var SHEET = (function () {
     var h = '<section class="sheet' + (ans ? ' ans' : '') + '">';
     h += '<div class="code">' + KT('プリント番号') + ' ' + b.code + '</div>';
     h += '<div class="hd"><h1>' + sp.grade + '年　' + H.esc(title(b)) + '<small>' + H.esc(sub) + '</small></h1>';
-    h += '<div class="nm"><span>　月　日</span>　<span>　' + KT('組') + '</span><span>　' + KT('番') + '</span>　' + KT('名前') + '<span class="w"></span></div>';
     if (!ans && SHEET.qr) { var qr = SHEET.qr(b.code); if (qr) h += '<div class="qrb">' + qr + '<span>タブレットで<br>とける</span></div>'; }
-    h += '<div class="sc"><b>/' + b.probs.length + '</b></div></div>';
+    /* 記入らん：月日・年組番・名前を、えんぴつで書ける広さで1行に */
+    var nm = '<div class="nm"><span class="f"><i></i>月<i></i>日</span>' +
+      '<span class="f"><i class="s"></i>年<i></i>' + KT('組') + '<i></i>' + KT('番') + '</span>' +
+      '<span class="f n">' + KT('名前') + '<i class="w"></i></span></div>';
+    h += '<div class="sc"><b>/' + b.probs.length + '</b></div>' + nm + '</div>';
     h += '<div class="probs">' + b.probs.map(function (p, i) { return probHtml(p, i, ans); }).join('') + '</div>';
     h += '</section>';
     return h;
