@@ -76,6 +76,20 @@
 .fr .fn { border-bottom: 1.4px solid currentColor; padding: 0 3px; }
 .fr .fd { padding: 0 3px; }
 .mx { vertical-align: middle; }
+/* 答えらん（問題プリント）：「答え［　］たんい」。分数は上下の［　］ */
+.pb .arow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 6px; justify-content: flex-end; }
+.pb .ar .arow { margin-top: 0; flex: none; }
+.pb .arow > b { font-weight: 500; font-size: 13px; margin-right: -6px; }
+.pb .arow .ai { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.pb .arow em { font-style: normal; font-size: 14px; }
+.pb .arow .ab { display: inline-block; width: 15mm; height: 9mm; border: 1.5px solid #111; border-radius: 3px; }
+.pb .arow .ab.wl { width: 30mm; }
+.pb .arow .afr { display: inline-flex; align-items: center; gap: 4px; }
+.pb .arow .afs { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+.pb .arow .afs .ab { width: 12mm; height: 7.5mm; }
+.pb .arow .afs .ab:first-child { margin-bottom: 1px; }
+.pb .arow .afs::before { content: ''; order: 1; width: 14mm; border-top: 1.5px solid #111; }
+.pb .arow .afs .ab:last-child { order: 2; }
 .bx { display: inline-block; border: 1.5px solid #111; height: 1.35em; vertical-align: middle; margin: 0 3px; border-radius: 2px; }
 
 /* 筆算 */
@@ -825,6 +839,33 @@ var PRINT = (function () {
    ===================================================================== */
 var SHEET = (function () {
   var KANA = ['ア', 'イ', 'ウ', 'エ', 'オ', 'カ'];
+  /* 答えを書く場所をそろえる：問題文や図に □ がなく、筆算のわくもない問題には、
+     inputs（タブレットの答えらん）と同じ形の「答え［　］たんい」のらんを出す */
+  /* 問題文・図の □ の数が答えの数より少ないとき（□ がないときもふくむ）に出す */
+  function needRow(p) {
+    if (!(p.inputs && p.inputs.length) || p.frame) return false;
+    var t = p.q + (p.fig || '');
+    var nb = (t.match(/class="bx/g) || []).length + (t.match(/□/g) || []).length;
+    return nb < p.inputs.length;
+  }
+  function ansRow(inputs) {
+    var lab = function (x) { return String(x.label || '').trim(); };
+    var w = function (x) { return String(x.value).length > 6 ? ' wl' : ''; };
+    var parts = [], used = {};
+    var by = function (name) { for (var k = 0; k < inputs.length; k++) if (lab(inputs[k]) === name) return k; return -1; };
+    var ni = by('分子'), di = by('分母');
+    if (ni >= 0 && di >= 0) {
+      var wi = by('整数');
+      var fr = '<span class="afr">' + (wi >= 0 ? '<span class="ab"></span>' : '') + '<span class="afs"><span class="ab"></span><span class="ab"></span></span></span>';
+      parts.push(fr);
+      used[ni] = used[di] = 1; if (wi >= 0) used[wi] = 1;
+    }
+    inputs.forEach(function (x, k) {
+      if (used[k]) return;
+      parts.push('<span class="ai">' + (lab(x) ? '<em>' + lab(x) + '</em>' : '') + '<span class="ab' + w(x) + '"></span>' + (x.unit ? '<em>' + x.unit + '</em>' : '') + '</span>');
+    });
+    return '<div class="arow"><b>' + KT('答え') + '</b>' + parts.join('') + '</div>';
+  }
   function probHtml(p, i, ans) {
     var size = p.size || 's';
     // 横いっぱい（w）にするのは、はばの広い表があるときだけ。ほかは2列にならべる
@@ -853,8 +894,10 @@ var SHEET = (function () {
       if (p.point) h += '<div class="pt">' + p.point + '</div>';
     } else {
       if (p.frame) h += '<div class="fg">' + p.frame + '</div>';
-      if (p.shiki) h += '<div class="sp"></div><div class="ar"><div class="f"><b>' + KT('式') + '</b><i></i></div><div class="f sm"><b>' + KT('答え') + '</b><i></i></div></div>';
-      else if (p.choices) h += '<div class="ar"><div class="f sm"><b>' + KT('答え') + '</b><i></i></div></div>';
+      /* どの問題も、答えは右はしの「答え［　］」に書く（式のある問題は、左に式のらん） */
+      if (p.shiki) h += '<div class="sp"></div><div class="ar"><div class="f"><b>' + KT('式') + '</b><i></i></div>' + ansRow(p.inputs && p.inputs.length ? p.inputs : [{ value: '00000' }]) + '</div>';
+      else if (p.choices) h += ansRow([{ value: 'ア' }]);
+      else if (needRow(p)) h += (p.inline || (p.size || 's') === 's' ? '' : '<div class="sp"></div>') + ansRow(p.inputs);
       else if (!p.inline) h += '<div class="sp"></div>';
     }
     return h + '</div></div>';
