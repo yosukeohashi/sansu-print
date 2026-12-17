@@ -875,6 +875,13 @@ var SHEET = (function () {
   /* 問題文の「□」の文字のうち、答えを書くところ（5 × □ = 45、□秒 など）を書けるわくにする。
      「□に あてはまる」のように□をさす言葉、□.□□□ のような形の説明、□と○の式（変わり方）はそのまま */
   var BXS = '<span class="bx" style="min-width:2em"></span>';
+  /* 問題文の改行：式のあとに続く「□に あてはまる…」などの説明は次の行に。
+     「…します。」のすぐあとに式が続くときも、式を次の行に */
+  function lines(q) {
+    return String(q)
+      .replace(/。(?=\d[\d.]* [÷×＋－])/g, '。<br>')
+      .replace(/[ 　]*　(?=□ ?に|ア・イに|ア・イ・ウに)/g, '<br>');
+  }
   function slotify(q) {
     return q.replace(/□\.□+/g, function (m) { return m.replace(/□/g, '\u0001'); })
       .replace(/□(?=\s*(に|を|の|（|\())/g, '\u0001')
@@ -926,7 +933,7 @@ var SHEET = (function () {
     /* wt … 表や横長の図があるので自動で横いっぱいにしたもの。印刷のとき、図や表が半分のはばに入れば半分にもどす */
     var h = '<div class="pb ' + size + (wide ? ' w' : '') + (wide && !p.wide ? ' wt' : '') + '"><div class="no">' + (i + 1) + '</div><div class="bd">';
     var qf = ans ? p : sizeBoxes(p);
-    h += '<p class="q">' + qf.q + '</p>';
+    h += '<p class="q">' + lines(qf.q) + '</p>';
     if (p.fig) h += '<div class="fg">' + qf.fig + '</div>';
     if (p.choices) {
       h += '<div class="ch">' + p.choices.map(function (c, k) { return '<span data-k="' + KANA[k] + '"' + (ans && k === p.answer ? ' class="ok"' : '') + '>' + c + '</span>'; }).join('') + '</div>';
@@ -977,7 +984,7 @@ var SHEET = (function () {
     return h;
   }
   /* qr … プリント番号から QR の SVG を返す関数（アプリの画面が入れる）。null なら QR なし */
-  return { html: html, probHtml: probHtml, KANA: KANA, title: title, qr: null };
+  return { html: html, probHtml: probHtml, lines: lines, KANA: KANA, title: title, qr: null };
 })();
 
 /* 答えの判定（タブレット用）：全角→半角、空白・カンマを消して、数ならあたいでくらべる */
@@ -6845,7 +6852,7 @@ function renderPlay() {
   b.probs.forEach(function (p, i) {
     var st = P.ans[i], kind = inputsOf(p);
     h += '<div class="card' + (P.done ? (st.ok ? ' ok' : ' ng') : '') + '" id="c' + i + '"><div class="no">' + (i + 1) + '</div><div class="bd">';
-    h += '<div>' + p.q + '</div>';
+    h += '<div>' + SHEET.lines(p.q) + '</div>';
     if (p.fig) h += '<div class="fg">' + p.fig + '</div>';
     if (p.frame && !P.done) h += '<div class="fg">' + p.frame + '</div>';
     if (kind === 'choice') {
