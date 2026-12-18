@@ -131,6 +131,25 @@ table.dv tr.dd td.ad { color: #c0392b; }
 .sheet.tight .pb .bd { line-height: 1.5; }
 .sheet.tight .pb { padding: 3px 0 4px; }
 
+.pb .nb { white-space: nowrap; }
+.sheet .pb .sp.hsp.hsp { height: calc(var(--r) * 27px + 8px); }
+.sheet.tight .pb .sp.hsp.hsp.hsp { height: calc(var(--r) * 25px + 4px); }
+/* 式は横いっぱいの線、答えはその下の右はし */
+.pb .ar.sk { justify-content: flex-end; gap: 8px 18px; }
+.pb .ar.sk .f i { min-height: 28px; }
+.sheet:not(.ans) .pb.m .sp:has(+ .sk) { height: 60px; }
+.sheet.tight:not(.ans) .pb.m .sp:has(+ .sk) { height: 44px; }
+/* 答えの筆算は、答えの行を赤に */
+.ans .pb .wk table.hs.dv tr.q td, .ans .pb .wk table.hs:not(.dv) tr:last-child td:not(.op) { color: #c0392b; }
+/* 2まい目からの見出し */
+.cont { grid-column: 1 / -1; height: 34px; box-sizing: border-box; display: flex; align-items: flex-end; gap: 14px; font-size: 12px; padding-bottom: 4px; border-bottom: 1.5px solid #111; break-before: page; page-break-before: always; }
+.cont b { font-size: 13px; }
+.cont .c { color: #555; font-size: 10px; }
+.cont .p { margin-left: auto; font-weight: 700; }
+.cont .n { display: inline-flex; align-items: flex-end; gap: 4px; }
+.cont .n i { width: 45mm; height: 20px; border-bottom: 1px solid #111; }
+.sheet.ans .cont { border-color: #c0392b; }
+
 /* 印刷 */
 @media print {
   @page { size: A4 portrait; margin: 8mm 10mm; }
@@ -926,6 +945,18 @@ var SHEET = (function () {
     });
     return '<div class="arow"><b>' + KT('答え') + '</b>' + parts.join('') + '</div>';
   }
+  /* 筆算のわくの下にあける高さ：答えの筆算の行数 − わくの行数 */
+  function hsRows(t) { var m = /<table class="hs[\s\S]*?<\/table>/.exec(t || ''); return m ? (m[0].match(/<tr/g) || []).length : 0; }
+  function workGap(p) {
+    var f = hsRows(p.frame), w = hsRows(p.work);
+    return f && w ? '<div class="sp hsp" style="--r:' + Math.max(0, w - f) + '"></div>' : '';
+  }
+  /* 「□ cm □ mm」のように、わくとたんいの間で行が分かれないようにひとまとめにする */
+  function keepUnit(q) {
+    return q.replace(/(?:<span class="bx" style="[^"]*"><\/span>\s*(?:[a-zA-Z]+[²³]?|[%％°])(?![a-zA-Z])\s*)+/g, function (m) { return '<span class="nb">' + m.replace(/\s+$/, '') + '</span> '; });
+  }
+  /* 答えのプリント：同じ図を2回のせない */
+  function vbox(t) { var m = /viewBox="([^"]*)"/.exec(t || ''); return m ? m[1] : ''; }
   function probHtml(p, i, ans) {
     var size = p.size || 's';
     // 横いっぱい（w）にするのは、はばの広い表があるときだけ。ほかは2列にならべる
@@ -937,8 +968,9 @@ var SHEET = (function () {
     /* wt … 表や横長の図があるので自動で横いっぱいにしたもの。印刷のとき、図や表が半分のはばに入れば半分にもどす */
     var h = '<div class="pb ' + size + (wide ? ' w' : '') + (wide && !p.wide ? ' wt' : '') + '"><div class="no">' + (i + 1) + '</div><div class="bd">';
     var qf = ans ? p : sizeBoxes(p);
-    h += '<p class="q">' + lines(qf.q) + '</p>';
-    if (p.fig) h += '<div class="fg">' + qf.fig + '</div>';
+    h += '<p class="q">' + (ans ? lines(qf.q) : keepUnit(lines(qf.q))) + '</p>';
+    var sameFig = ans && !p.choices && vbox(p.fig) && (vbox(p.fig) === vbox(p.work) || vbox(p.fig) === vbox(p.a));
+    if (p.fig && !sameFig) h += '<div class="fg">' + qf.fig + '</div>';
     if (p.choices) {
       h += '<div class="ch">' + p.choices.map(function (c, k) { return '<span data-k="' + sign(p, k) + '"' + (ans && k === p.answer ? ' class="ok"' : '') + '>' + c + '</span>'; }).join('') + '</div>';
     }
@@ -950,16 +982,16 @@ var SHEET = (function () {
         h += '<div class="ar"><div class="f' + (longShiki ? ' lg' : '') + '"><b>' + KT('式') + '</b><i>' + p.shiki + '</i></div><div class="f sm"><b>' + KT('答え') + '</b><i>' + p.a + '</i></div></div>';
         if (p.work) h += '<div class="wk">' + p.work + '</div>';
       } else if (!p.choices) {
-        h += '<div class="a">' + p.a + '</div>';
+        if (!(p.frame && hsRows(p.work) && /^[\d.,]+$/.test(String(p.a)))) h += '<div class="a">' + p.a + '</div>';
       }
       if (p.point) h += '<div class="pt">' + p.point + '</div>';
     } else {
       if (p.frame) h += '<div class="fg">' + p.frame + '</div>';
       /* どの問題も、答えは右はしの「答え［　］」に書く（式のある問題は、左に式のらん） */
-      if (p.shiki) h += '<div class="sp"></div><div class="ar"><div class="f"><b>' + KT('式') + '</b><i></i></div>' + ansRow(p.inputs && p.inputs.length ? p.inputs : [{ value: '00000' }]) + '</div>';
+      if (p.shiki) h += '<div class="sp"></div><div class="ar sk"><div class="f lg"><b>' + KT('式') + '</b><i></i></div>' + ansRow(p.inputs && p.inputs.length ? p.inputs : [{ value: '00000' }]) + '</div>';
       else if (p.choices) h += ansRow([{ value: 'ア' }]);
-      else if (needRow(p, qf)) h += (p.inline || (p.size || 's') === 's' ? '' : '<div class="sp h"></div>') + ansRow(p.inputs);
-      else if (!p.inline) h += '<div class="sp"></div>';
+      else if (needRow(p, qf)) h += (workGap(p) || (p.inline || (p.size || 's') === 's' ? '' : '<div class="sp h"></div>')) + ansRow(p.inputs);
+      else if (!p.inline) h += workGap(p) || '<div class="sp"></div>';
     }
     return h + '</div></div>';
   }
@@ -974,7 +1006,7 @@ var SHEET = (function () {
     opts = opts || {};
     var sp = b.spec;
     var sub = KT(sp.rv ? 'リベンジプリント（' + b.from + ' の見直し）' : (b.units.length > 1 ? b.units.join('・') : PRINT.LVNAME[sp.lv] + '・' + sp.n + '問'));
-    var h = '<section class="sheet' + (ans ? ' ans' : '') + '">';
+    var h = '<section class="sheet' + (ans ? ' ans' : '') + '" data-t="' + sp.grade + '年　' + H.esc(title(b)) + '" data-c="' + b.code + '">';
     h += '<div class="code">' + KT('プリント番号') + ' ' + b.code + '</div>';
     h += '<div class="hd"><h1>' + sp.grade + '年　' + H.esc(title(b)) + '<small>' + H.esc(sub) + '</small></h1>';
     if (!ans && SHEET.qr) { var qr = SHEET.qr(b.code); if (qr) h += '<div class="qrb">' + qr + '<span>タブレットで<br>とける</span></div>'; }
@@ -982,7 +1014,7 @@ var SHEET = (function () {
     var nm = '<div class="nm"><span class="f"><i></i>月<i></i>日</span>' +
       '<span class="f"><i class="s"></i>年<i></i>' + KT('組') + '<i></i>' + KT('番') + '</span>' +
       '<span class="f n">' + KT('名前') + '<i class="w"></i></span></div>';
-    h += '<div class="sc"><b>/' + b.probs.length + '</b></div>' + nm + '</div>';
+    h += (ans ? '' : '<div class="sc"><b>/' + b.probs.length + '</b></div>' + nm) + '</div>';
     h += '<div class="probs">' + b.probs.map(function (p, i) { return probHtml(p, i, ans); }).join('') + '</div>';
     h += '</section>';
     return h;
@@ -6745,31 +6777,32 @@ function renderView() {
      はばが広がると行が短くなるので、縮める量も少なくてすむ。
    ・読みやすさのため 80% より小さくはしない。それでも1ページに入らないときは、
      問題の行ごとにページを分け、いちばん少ないページ数で、いちばん大きな文字になる倍率をえらぶ。 */
-var A4H = 279 * 96 / 25.4, ZMIN = 0.8, SHW = 190;
+var A4H = 279 * 96 / 25.4, ZMIN = 0.8, SHW = 190, CONTH = 34;   /* CONTH … 2まい目からの見出しの高さ（style.html の .cont） */
 function sheetRows(sh) {          /* 問題の「行」（2列の横ならび）ごとの上と下。プリントの上からの位置 */
   var rows = [];
   sh.querySelectorAll('.probs > .pb').forEach(function (pb) {
     var t = pb.offsetTop, b = t + pb.offsetHeight, last = rows[rows.length - 1];
-    if (last && Math.abs(last.t - t) < 2) last.b = Math.max(last.b, b); else rows.push({ t: t, b: b });
+    if (last && Math.abs(last.t - t) < 2) last.b = Math.max(last.b, b); else rows.push({ t: t, b: b, el: pb });
   });
   return rows;
 }
 function pagesAt(sh, z) {         /* はば 190/z mm で並べたとき、z 倍で何ページになるか（行の途中では切らない） */
   sh.style.width = SHW / z + 'mm';
-  var H = sh.offsetHeight, cap = A4H / z, rows = sheetRows(sh), shift = 0, pages = 1;
+  var H = sh.offsetHeight, cap = A4H / z, rows = sheetRows(sh), shift = 0, pages = 1, brk = [];
   var tail = rows.length ? H - rows[rows.length - 1].b : 0;
   rows.forEach(function (rw) {
     var t = rw.t + shift, b = rw.b + shift;
-    if (b > pages * cap && rw.b - rw.t <= cap && t > (pages - 1) * cap) { shift += pages * cap - t; pages++; }
+    if (b > pages * cap && rw.b - rw.t <= cap - CONTH && t > (pages - 1) * cap + CONTH + 1) { shift += pages * cap + CONTH - t; pages++; brk.push(rw.el); }
     else while (b > pages * cap) pages++;
   });
   var end = (rows.length ? rows[rows.length - 1].b + shift : H) + tail;
   if (end > pages * cap) pages++;
-  return { pages: pages, h: H };
+  return { pages: pages, h: H, brk: brk };
 }
 function fitSheets(root) {
   var r = { z: 1, pages: 1 };
   root.querySelectorAll('.sheet').forEach(function (sh) {
+    sh.querySelectorAll('.cont').forEach(function (e) { e.remove(); });
     sh.style.zoom = ''; sh.style.width = ''; sh.style.minHeight = '0'; sh.classList.remove('tight');
     sh.querySelectorAll('.pb.wt').forEach(function (pb) {
       var els = pb.querySelectorAll('.fg svg, table');
@@ -6795,9 +6828,17 @@ function fitSheets(root) {
       var q = pagesAt(sh, z2);
       if (!best || q.pages < best.pages) best = { z: z2, pages: q.pages };
     });
+    var brk = best.pages > 1 ? pagesAt(sh, best.z).brk : [];
     sh.style.width = best.z < 1 ? SHW / best.z + 'mm' : '';
     if (best.z < 1) sh.style.zoom = best.z;
     sh.style.minHeight = best.pages === 1 ? (A4H - 6) / best.z + 'px' : '0';
+    brk.forEach(function (el, k) {      /* 2まい目からの上に、単元名・番号・名前・ページ */
+      var d = document.createElement('div'), an = sh.classList.contains('ans');
+      d.className = 'cont';
+      d.innerHTML = '<b>' + sh.getAttribute('data-t') + (an ? '　' + KT('答え') : '') + '</b><span class="c">' + sh.getAttribute('data-c') + '</span>' +
+        (an ? '' : '<span class="n">' + KT('名前') + '<i></i></span>') + '<span class="p">' + (k + 2) + '/' + best.pages + '</span>';
+      el.parentNode.insertBefore(d, el);
+    });
     r.z = Math.min(r.z, best.z); r.pages = Math.max(r.pages, best.pages);
     svgText(sh);
   });
