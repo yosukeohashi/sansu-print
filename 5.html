@@ -71,6 +71,8 @@
 .ans .pb .pt::before { content: 'まちがえやすいポイント　'; font-weight: 700; }
 .pb .ch { display: flex; flex-wrap: wrap; gap: 3px 20px; margin-top: 4px; }
 .pb .ch span { display: inline-flex; align-items: baseline; gap: 2px; }
+/* 図のはしの文字が切れないように */
+.pb svg, .card .fg svg { overflow: visible; }
 .pb .ch span::before { content: attr(data-k) ' '; font-weight: 700; }
 .ans .pb .ch span.ok { color: #c0392b; font-weight: 700; text-decoration: underline; }
 .ans .pb .ch span.ok svg { outline: 2px solid #c0392b; outline-offset: 2px; border-radius: 4px; }
@@ -632,7 +634,7 @@ var H = (function () {
     function Y(v) { return B - (B - T) * (v - o.min) / (o.max - o.min); }
     var b = '';
     /* 目もりの数字は、間が 22 以上あくように 1・2・5・10 目もりおきに書く（書いた線は少しこく） */
-    var nst = Math.round((o.max - o.min) / o.step), gap = (B - T) / nst, ev = [1, 2, 5, 10].filter(function (k) { return gap * k >= 22; })[0] || 10;
+    var nst = Math.round((o.max - o.min) / o.step), gap = (B - T) / nst, ev = o.ev || [1, 2, 5, 10].filter(function (k) { return gap * k >= 22; })[0] || 10;
     for (var j = 0; j <= nst; j++) {
       var v = o.min + j * o.step, q = v / (o.step * ev), lab = Math.abs(q - Math.round(q)) < 1e-6;
       b += line(L, Y(v), Rr, Y(v), { c: lab && ev > 1 ? '#888' : '#bbb', w: 0.8 });
@@ -858,7 +860,9 @@ var PRINT = (function () {
    プリントの HTML（問題 / 答え）
    ===================================================================== */
 var SHEET = (function () {
-  var KANA = ['ア', 'イ', 'ウ', 'エ', 'オ', 'カ'];
+  var KANA = ['ア', 'イ', 'ウ', 'エ', 'オ', 'カ'], MARU = ['①', '②', '③', '④', '⑤', '⑥'];
+  /** 選択肢の記号。図の中の記号もカタカナの問題は、p.maru = true で ①②③ にする */
+  function sign(p, k) { return (p.maru ? MARU : KANA)[k]; }
   /* 答えを書く場所をそろえる：問題文や図に □ がなく、筆算のわくもない問題には、
      inputs（タブレットの答えらん）と同じ形の「答え［　］たんい」のらんを出す */
   /* 問題文・図の □ の数が答えの数より少ないとき（□ がないときもふくむ）に出す */
@@ -936,7 +940,7 @@ var SHEET = (function () {
     h += '<p class="q">' + lines(qf.q) + '</p>';
     if (p.fig) h += '<div class="fg">' + qf.fig + '</div>';
     if (p.choices) {
-      h += '<div class="ch">' + p.choices.map(function (c, k) { return '<span data-k="' + KANA[k] + '"' + (ans && k === p.answer ? ' class="ok"' : '') + '>' + c + '</span>'; }).join('') + '</div>';
+      h += '<div class="ch">' + p.choices.map(function (c, k) { return '<span data-k="' + sign(p, k) + '"' + (ans && k === p.answer ? ' class="ok"' : '') + '>' + c + '</span>'; }).join('') + '</div>';
     }
     if (ans) {
       if (p.work && !p.shiki) h += '<div class="wk">' + p.work + '</div>';
@@ -984,9 +988,18 @@ var SHEET = (function () {
     return h;
   }
   /* qr … プリント番号から QR の SVG を返す関数（アプリの画面が入れる）。null なら QR なし */
-  return { html: html, probHtml: probHtml, lines: lines, KANA: KANA, title: title, qr: null };
+  return { html: html, probHtml: probHtml, lines: lines, KANA: KANA, sign: sign, title: title, qr: null };
 })();
 
+/* 「1 km 0 m」の 0 のように、ほかのらんに答えが入っていて 0 のらんだけ空いているときは、0 と見る */
+function okInputs(inputs, vals) {
+  vals = vals || [];
+  var some = inputs.some(function (x, k) { return normAns(vals[k]) !== ''; });
+  return inputs.every(function (x, k) {
+    if (some && x.unit && normAns(vals[k]) === '' && normAns(x.value) === '0') return true;
+    return sameAns(vals[k], x.value, x.alt);
+  });
+}
 /* 答えの判定（タブレット用）：全角→半角、空白・カンマを消して、数ならあたいでくらべる */
 function normAns(s) {
   return String(s == null ? '' : s)
@@ -1862,7 +1875,10 @@ var QR = (function () {
           if (lv === 1) lab = [[0, cm(Wt)], [1, cm(hs[k - 1])], [top(0), cm(ws[0])], [riser(0), cm(hs[0] - hs[1])], [left, cm(hs[0])]];
           else if (lv === 2) lab = [[0, cm(Wt)], [1, cm(hs[k - 1])], [top(0), cm(ws[0])], [left, cm(hs[0])]];
           else { lab = [[1, cm(hs[k - 1])], [left, cm(hs[0])]]; for (var t = 0; t < k; t++) lab.push([top(t), cm(ws[t])]); for (var r = 0; r < k - 1; r++) if (r !== 0) lab.push([riser(r), cm(hs[r] - hs[r + 1])]); lab.push([riser(0), cm(hs[0] - hs[1])]); }
-          var fig = prism(pts, D, { lab: lab, dlab: cm(D), max: 22 });
+          // 細いだんは、長さの文字が線と重ならないはば（44）まで広げてかく
+          var vw = ws.slice();
+          for (var g5 = 0; g5 < 8; g5++) { var sm = 0; vw.forEach(function (w) { sm += w; }); var sc = Math.min(22, 230 / (sm + D * KX), 150 / (hs[0] + D * KY)); vw = ws.map(function (w) { return Math.max(w, 44 / sc); }); }
+          var fig = prism(stairPts(vw, hs), D, { lab: lab, dlab: cm(D), max: 22 });
           if (lv === 2 && R.chance(0.4)) {
             // 大きな直方体からひく式をえらぶ
             var cutW = Wt - ws[0], cutH = hs[0] - hs[1];
@@ -3079,6 +3095,7 @@ var QR = (function () {
             var c = R.pick([['犬', 'ねこ', 'kg', '体重'], ['水とう', 'コップ', 'L', '水のかさ'], ['大きい箱', '小さい箱', 'kg', '重さ']]);
             for (k = 0; k < 100; k++) { kk = R.pick([R.int(2, 9), R.int(11, 35)]); b = R.int(11, 59); if (kk % 10 && b % 10 && (kk * b) % 10 === 0) break; }
             if (!(kk % 10 && b % 10 && (kk * b) % 10 === 0)) { kk = 15; b = 16; }
+            if (kk < 10 && c[0] !== '犬') c = [c[1], c[0], c[2], c[3]];   // 1より小さい倍のときは、小さいほうをくらべる
             var A2 = fs(kk * b, 2), B2 = fs(b, 1), an2 = fs(kk, 1);
             var tb = '<table style="border-collapse:collapse;font-size:14px;margin:4px 0"><tr><td style="border:1px solid #333;padding:2px 9px;background:#f2f2f2">' + c[0] + '</td><td style="border:1px solid #333;padding:2px 9px">' + A2 + ' ' + c[2] + '</td></tr><tr><td style="border:1px solid #333;padding:2px 9px;background:#f2f2f2">' + c[1] + '</td><td style="border:1px solid #333;padding:2px 9px">' + B2 + ' ' + c[2] + '</td></tr></table>';
             return {
@@ -3508,7 +3525,7 @@ var QR = (function () {
             var v = R.int(0, 2), s1 = L[(v + 1) % 3] + L[v], s2 = L[v] + L[(v + 2) % 3];
             var right = '角' + L[v];
             return ext({
-              q: '三角形' + L.join('') + 'で、辺' + s1 + 'と辺' + s2 + 'の長さがわかっています。合同な三角形をかくには、あとどこの角の大きさがわかればよいですか。',
+              q: '三角形' + L.join('') + 'で、辺' + s1 + 'と辺' + s2 + 'の長さがわかっています。「2つの辺の長さとその間の角」を使って合同な三角形をかくには、あとどの角の大きさが必要ですか。',
               a: right, size: 'm', point: '2つの辺の「間の角」が わかれば かけます。2つの辺が交わる ちょう点の角です。', key: 'b' + L.join('') + v,
             }, fixed(L.map(function (x) { return '角' + x; }), right));
           }
@@ -3533,7 +3550,7 @@ var QR = (function () {
             var right = '角' + L[v] + 'と角' + L[(v + 1) % 3];
             var all = [right, '角' + L[(v + 1) % 3] + 'と角' + L[(v + 2) % 3], '角' + L[v] + 'と角' + L[(v + 2) % 3]];
             return ext({
-              q: '三角形' + L.join('') + 'で、辺' + s + 'の長さがわかっています。合同な三角形をかくには、あとどの2つの角の大きさがわかればよいですか。',
+              q: '三角形' + L.join('') + 'で、辺' + s + 'の長さがわかっています。「1つの辺の長さとその両はしの角」を使って合同な三角形をかくには、あとどの2つの角の大きさが必要ですか。',
               a: right, size: 'm', point: '辺の「両はし」の角です。辺' + s + 'の両はしは ' + L[v] + ' と ' + L[(v + 1) % 3] + ' です。', key: 'b' + L.join('') + v,
             }, mc(R, right, all.slice(1)));
           }
@@ -3569,11 +3586,14 @@ var QR = (function () {
               '辺' + A + B + ' ' + x + ' cm、辺' + B + C + ' ' + y + ' cm、角' + B + ' ' + g + '°',
               '辺' + B + C + ' ' + y + ' cm、角' + B + ' ' + g + '°、角' + C + ' ' + h + '°',
             ];
+            // 1つにきまらないものだけ。2つの辺と「間でない角」は、三角形が2つできる組（辺AB＜辺BC、辺BCのななめの高さ＜辺AB）にする
+            var am = R.pick([[5, 8, 30], [5, 7, 40], [6, 8, 45], [4, 7, 30], [6, 9, 35]]);
             var ngS = [
-              '辺' + A + B + ' ' + x + ' cm、辺' + B + C + ' ' + y + ' cm、角' + C + ' ' + h + '°',
-              '角' + A + ' ' + (180 - g - h > 0 ? 180 - g - h : 30) + '°、角' + B + ' ' + g + '°、角' + C + ' ' + h + '°',
+              '辺' + A + B + ' ' + am[0] + ' cm、辺' + B + C + ' ' + am[1] + ' cm、角' + C + ' ' + am[2] + '°',
+              '角' + A + ' ' + (180 - g - h) + '°、角' + B + ' ' + g + '°、角' + C + ' ' + h + '°',
               '辺' + A + B + ' ' + x + ' cm、角' + C + ' ' + h + '°',
-              '辺' + B + C + ' ' + y + ' cm、角' + A + ' ' + h + '°、角' + C + ' ' + g + '°',
+              '辺' + A + B + ' ' + x + ' cm、辺' + B + C + ' ' + y + ' cm',
+              '角' + B + ' ' + g + '°、角' + C + ' ' + h + '°',
             ];
             var r2 = R.pick(okS);
             return ext({
@@ -3584,14 +3604,14 @@ var QR = (function () {
           var r3 = '角' + B, ch3 = ['角' + A, '角' + B, '角' + C];
           if (R.chance(0.5)) {
             return ext({
-              q: '三角形' + L.join('') + 'で、辺' + A + B + 'が ' + x + ' cm、辺' + B + C + 'が ' + y + ' cm とわかっています。あと1つ、どの角の大きさがわかれば 三角形が1つにきまりますか。',
+              q: '三角形' + L.join('') + 'で、辺' + A + B + 'が ' + x + ' cm、辺' + B + C + 'が ' + y + ' cm とわかっています。「2つの辺の長さとその間の角」を使って合同な三角形をかくには、あとどの角の大きさが必要ですか。',
               a: r3, size: 'l', point: '2つの辺の 間の角（ちょう点' + B + 'の角）です。', key: 'c' + L.join('') + v + x + y,
             }, fixed(ch3, r3));
           }
           var r4 = '辺' + (B < C ? B + C : C + B);
           var ch4 = [A < B ? '辺' + A + B : '辺' + B + A, r4, A < C ? '辺' + A + C : '辺' + C + A];
           return ext({
-            q: '三角形' + L.join('') + 'で、角' + B + 'が ' + g + '°、角' + C + 'が ' + h + '° とわかっています。あと1つ、どの辺の長さがわかれば 三角形が1つにきまりますか。',
+            q: '三角形' + L.join('') + 'で、角' + B + 'が ' + g + '°、角' + C + 'が ' + h + '° とわかっています。「1つの辺の長さとその両はしの角」を使って合同な三角形をかくには、あとどの辺の長さが必要ですか。',
             a: r4, size: 'l', point: '2つの角の 両はしにある辺（' + B + ' と ' + C + ' をむすぶ辺）です。', key: 'd' + L.join('') + v + g + h,
           }, fixed(ch4, r4));
         },
@@ -3889,7 +3909,7 @@ var QR = (function () {
             };
           }
           // lv3：底の角の外側の角から、上の角を求める
-          var e = 2 * R.int(48, 70);
+          var e = 2 * R.int(54, 70);
           var base = 180 - e, apx = 180 - 2 * base;
           var P = triAng(base, base, 5), D = [7, 0];
           var span = 7, k = 230 / span;
@@ -3989,7 +4009,7 @@ var QR = (function () {
             }, fixed(['かける', 'かけない'], r));
           }
           if (R.chance(0.5)) {
-            var X = R.int(36, 60) * 5;
+            var X = R.int(37, 60) * 5;
             return { q: '四角形の3つの角の大きさの和が ' + X + '° のとき、のこりの角は何度ですか。', shiki: '360 − ' + X + ' = ' + (360 - X), a: dg(360 - X), inputs: [{ value: 360 - X, unit: '°' }], size: 'l', point: '四角形の4つの角の和は 360° です。', key: 'c' + X };
           }
           var n = R.int(2, 5);
@@ -5106,7 +5126,7 @@ var QR = (function () {
         var x = retry(function () { var base = R.int(520, 720), a = vals(R, n, -12, 12).map(function (d) { return base + d; }); return new Set(a).size === n ? a : 0; });
         var ans = roundFr(sumOf(x), n * 1000, 2);
         var tb = table([['回'].concat(x.map(function (_, i) { return (i + 1) + '回め'; })), ['10歩の長さ（m）'].concat(x.map(function (v) { return H.fromScaled(v, 2, true); }))]);
-        return { q: (lv === 2 ? 'ゆうと' : 'はるか') + 'さんが 10 歩ずつ歩いた長さを ' + n + ' 回はかりました。歩はばは約何 m ですか。四しゃ五入して、' + placeName(2) + 'までのがい数で答えましょう。' + tb, shiki: '(' + x.map(function (v) { return H.fromScaled(v, 2, true); }).join(' + ') + ') ÷ ' + n + ' ÷ 10 = ' + H.fromScaled(Math.floor(sumOf(x) * 10 / n), 4, true) + '…', a: '約 ' + ans + ' m', inputs: [{ value: ans, unit: 'm' }], size: 'l', wide: true, point: 'まず 10 歩の長さの平均を出し、それを 10 でわります。', key: x.join(',') };
+        return { q: (lv === 2 ? 'ゆうと' : 'はるか') + 'さんが 10 歩ずつ歩いた長さを ' + n + ' 回はかりました。歩はばは約何 m ですか。四しゃ五入して、' + placeName(2) + 'までのがい数で答えましょう。' + tb, shiki: '(' + x.map(function (v) { return H.fromScaled(v, 2, true); }).join(' + ') + ') ÷ ' + n + ' ÷ 10 = ' + H.fromScaled(Math.floor(sumOf(x) * 10 / n), 4, sumOf(x) * 10 % n !== 0) + (sumOf(x) * 10 % n ? '…' : ''), a: '約 ' + ans + ' m', inputs: [{ value: ans, unit: 'm' }], size: 'l', wide: true, point: 'まず 10 歩の長さの平均を出し、それを 10 でわります。', key: x.join(',') };
       } },
       { name: '歩はばときょり', make: function (R, lv) {
         if (lv === 1) {
@@ -5195,7 +5215,7 @@ var QR = (function () {
         if (lv === 2) {
           var r = retry(function () { var P = R.int(15000, 480000), A = R.int(18, 260); return P % A ? { P: P, A: A } : 0; });
           var ans = Math.floor((2 * r.P + r.A) / (2 * r.A));
-          return { q: '人口が ' + r.P + ' 人、面積が ' + r.A + ' km² の町があります。人口みつ度を、四しゃ五入して一の位までのがい数で求めましょう。', shiki: r.P + ' ÷ ' + r.A + ' = ' + H.fromScaled(Math.floor(r.P * 10 / r.A), 1, true) + '…', a: '約 ' + ans + ' 人', inputs: [{ value: ans, unit: '人' }], size: 'l', point: placeName(1) + 'を四しゃ五入します。', key: r.P + '/' + r.A };
+          return { q: '人口が ' + r.P + ' 人、面積が ' + r.A + ' km² の町があります。人口みつ度を、四しゃ五入して一の位までのがい数で求めましょう。', shiki: r.P + ' ÷ ' + r.A + ' = ' + H.fromScaled(Math.floor(r.P * 10 / r.A), 1, true) + (r.P * 10 % r.A ? '…' : ''), a: '約 ' + ans + ' 人', inputs: [{ value: ans, unit: '人' }], size: 'l', point: placeName(1) + 'を四しゃ五入します。', key: r.P + '/' + r.A };
         }
         var r3 = retry(function () {
           var dA = R.int(20, 90) * 10, dB = R.int(20, 90) * 10, aA = R.int(15, 60), aB = R.int(60, 200);
@@ -5421,8 +5441,9 @@ var QR = (function () {
               pt = '時間が同じなので、道のりが長いほど速いです。';
               key = 'T' + c.id + t + ss.join(',');
             } else {
-              var d = rint(R, c.s[0] * c.t[0], c.s[1] * c.t[0], c.du === 'km' ? 10 : c.tu === '秒' ? 10 : 100);
-              var ts = retry(function () { var a = [tv(R, c), tv(R, c), tv(R, c)]; return distinct(a) ? a : 0; });
+              var st = c.du === 'km' ? 10 : c.tu === '秒' ? 10 : 100, tm = Math.min(Math.ceil(c.t[1] / 1.6), c.t[1] - 2);
+              var lo = Math.ceil(c.s[0] * c.t[1] / st) * st, d = rint(R, lo, Math.max(lo, Math.floor(c.s[1] * tm / st) * st), st);
+              var ts = retry(function () { var a = [R.int(tm, c.t[1]), R.int(tm, c.t[1]), R.int(tm, c.t[1])]; return distinct(a) ? a : 0; });
               names.forEach(function (x, i) { rows.push([disp(x), ts[i] + ' ' + c.tu, d + ' ' + c.du]); });
               best = names[ts.indexOf(Math.min.apply(null, ts))];
               pt = '道のりが同じなので、かかった時間が短いほど速いです。';
@@ -5917,7 +5938,7 @@ var QR = (function () {
             return { q: '面積が ' + A2 + ' cm² で、底辺が ' + b2 + ' cm の平行四辺形の高さは何 cm ですか。', shiki: A2 + ' ÷ ' + b2 + ' = ' + h2, a: h2 + ' cm', inputs: [{ value: h2, unit: 'cm' }], size: 'l', point: '高さ ＝ 面積 ÷ 底辺 です。', key: 'h' + A2 + '/' + b2 };
           }
           // 2組の底辺と高さ
-          var r = retry(function () { var b1 = R.int(6, 16), h1 = R.int(4, 12), A3 = b1 * h1, b3 = R.int(4, 16); return b3 !== b1 && A3 % b3 === 0 && A3 / b3 !== h1 && A3 / b3 < b1 + 6 ? { b1: b1, h1: h1, b3: b3, h3: A3 / b3, A: A3 } : 0; });
+          var r = retry(function () { var b1 = R.int(6, 16), h1 = R.int(4, 12), A3 = b1 * h1, b3 = R.int(4, 16); return b3 !== b1 && A3 % b3 === 0 && A3 / b3 !== h1 && A3 / b3 < b1 ? { b1: b1, h1: h1, b3: b3, h3: A3 / b3, A: A3 } : 0; });
           return {
             q: '平行四辺形 ABCD で、辺 BC を底辺とすると高さは ' + r.h1 + ' cm、辺 CD を底辺とすると高さは□cm です。BC が ' + r.b1 + ' cm、CD が ' + r.b3 + ' cm のとき、□は何 cm ですか。',
             shiki: r.b1 + ' × ' + r.h1 + ' ÷ ' + r.b3 + ' = ' + r.h3, a: r.h3 + ' cm', inputs: [{ value: r.h3, unit: 'cm' }], size: 'l',
@@ -5939,9 +5960,9 @@ var QR = (function () {
               var hyp = Math.ceil(Math.sqrt(r2.b * r2.b + r2.h * r2.h));
               return { q: '次の直角三角形の面積は何 cm² ですか。', fig: triFig(r2.b, r2.h, 0, u(r2.b), '', u(hyp), u(r2.h)), shiki: r2.b + ' × ' + r2.h + ' ÷ 2 = ' + A2, a: A2 + ' cm²', inputs: [{ value: A2, unit: 'cm²' }], size: 'l', point: '直角をはさむ2つの辺が、底辺と高さになります。', key: 'r' + r2.b + 'x' + r2.h };
             }
-            var p2 = R.int(1, r2.b - 1), s1 = Math.ceil(Math.sqrt((r2.b - p2) * (r2.b - p2) + r2.h * r2.h)), s2 = Math.ceil(Math.sqrt(p2 * p2 + r2.h * r2.h));
-            if (s1 === r2.b) s1++;
-            if (s2 === r2.b || s2 === s1) s2 = s1 + 1;
+            var sideOf = function (w) { return Math.ceil(Math.sqrt(w * w + r2.h * r2.h)); }, ps = [];
+            for (var pp = 1; pp < r2.b; pp++) { var e1 = sideOf(r2.b - pp), e2 = sideOf(pp); if (e1 !== e2 && e1 !== r2.b && e2 !== r2.b) ps.push(pp); }
+            var p2 = ps.length ? R.pick(ps) : R.int(1, r2.b - 1), s1 = sideOf(r2.b - p2), s2 = sideOf(p2);
             return { q: '次の三角形の面積は何 cm² ですか。', fig: triFig(r2.b, r2.h, p2, u(r2.b), u(r2.h), u(s1), u(s2)), shiki: r2.b + ' × ' + r2.h + ' ÷ 2 = ' + A2, a: A2 + ' cm²', inputs: [{ value: A2, unit: 'cm²' }], size: 'l', point: 'ななめの辺は使いません。底辺とすい直な高さを使います。', key: 's' + r2.b + 'x' + r2.h + '/' + s1 };
           }
           var r3 = retry(function () { var b = R.int(3, 15), h = R.int(3, 13); return (b * h) % 2 === 1 ? { b: b, h: h } : 0; }), A3 = half(r3.b * r3.h);
@@ -5980,8 +6001,7 @@ var QR = (function () {
             return { q: '次の台形の面積は何 cm² ですか。', fig: trapFig(r.T, r.B, r.h, p, u(r.T), u(r.B), u(r.h)), shiki: '(' + r.T + ' + ' + r.B + ') × ' + r.h + ' ÷ 2 = ' + A, a: A + ' cm²', inputs: [{ value: A, unit: 'cm²' }], size: 'l', point: '台形の面積 ＝ (上底 + 下底) × 高さ ÷ 2 です。', key: r.T + '/' + r.B + '/' + r.h };
           }
           if (lv === 2) {
-            var p2 = R.int(1, r.B - r.T), sd = Math.ceil(Math.sqrt(p2 * p2 + r.h * r.h)) + 1;
-            if (sd === r.B || sd === r.T) sd++;
+            var p2 = R.int(1, r.B - r.T), sd = Math.ceil(Math.sqrt(p2 * p2 + r.h * r.h));
             return { q: '次の台形の面積は何 cm² ですか。', fig: trapFig(r.T, r.B, r.h, p2, u(r.T), u(r.B), u(r.h), u(sd)), shiki: '(' + r.T + ' + ' + r.B + ') × ' + r.h + ' ÷ 2 = ' + A, a: A + ' cm²', inputs: [{ value: A, unit: 'cm²' }], size: 'l', point: 'ななめの辺 ' + sd + ' cm は使いません。上底と下底をたしてから高さをかけます。', key: 's' + r.T + '/' + r.B + '/' + r.h + '/' + sd };
           }
           var r3 = retry(function () { var T = R.int(3, 9), B = R.int(T + 2, 15), h = R.int(3, 11); return ((T + B) * h) % 2 === 1 ? { T: T, B: B, h: h } : 0; }), A3 = half((r3.T + r3.B) * r3.h);
@@ -6280,6 +6300,7 @@ var QR = (function () {
           if (lv === 2) {
             var r2 = retry(function () { var B = R.int(10, 200), p = rint(R, 5, 95, 5); return (B * p) % 100 === 0 ? { B: B, p: p, C: B * p / 100 } : 0; });
             var it = R.pick([['クラブの5年生は ', ' 人で、クラブ全体の ', ' % です。クラブ全体は何人ですか。', '人'], ['お茶を ', ' mL 飲みました。これはペットボトルに入っていた量の ', ' % です。はじめに何 mL 入っていましたか。', 'mL']]);
+            if (it[3] === 'mL') r2 = retry(function () { var B = rint(R, 200, 1000, 20), p = rint(R, 25, 95, 5); return (B * p) % 100 === 0 ? { B: B, p: p, C: B * p / 100 } : 0; });
             return { q: it[0] + r2.C + it[1] + r2.p + it[2], shiki: r2.C + ' ÷ ' + rat(r2.p) + ' = ' + r2.B, a: r2.B + ' ' + it[3], inputs: [{ value: r2.B, unit: it[3] }], size: 'l', point: r2.C + ' × ' + rat(r2.p) + ' としないようにします。もとにする量を□として考えます。', key: 'b' + r2.C + '/' + r2.p + it[3] };
           }
           var r3 = retry(function () { var B = R.int(100, 600), p = rint(R, 105, 150, 5); return (B * p) % 100 === 0 ? { B: B, p: p, C: B * p / 100 } : 0; });
@@ -6298,6 +6319,7 @@ var QR = (function () {
             return withMc({ q: q, size: 'l', point: '比べる量 ＝ もとにする量 × わり合 の式にあてはめます。', key: 'e' + f + r.B + '/' + r.p }, mc(R, right, wr));
           }
           if (lv === 2) {
+            r = retry(function () { var B = rint(R, 20, 300, 10), p = rint(R, 25, 75, 5); return (B * p) % 100 === 0 ? { B: B, p: p, C: B * p / 100 } : 0; }); x = rat(r.p);
             var g = R.int(0, 1), fig, ans, sh, pt;
             if (g === 0) { fig = nl2([{ v: 0, top: '0', bot: '0' }, { v: r.p / 100, top: '□', bot: x }, { v: 1, top: r.B + ' 人', bot: '1' }]); ans = r.C; sh = r.B + ' × ' + x + ' = ' + r.C; pt = 'わり合 1 にあたるのが ' + r.B + ' 人です。'; }
             else { fig = nl2([{ v: 0, top: '0', bot: '0' }, { v: r.p / 100, top: r.C + ' 人', bot: x }, { v: 1, top: '□', bot: '1' }]); ans = r.B; sh = r.C + ' ÷ ' + x + ' = ' + r.B; pt = 'わり合 1 にあたる量が□です。'; }
@@ -6783,7 +6805,7 @@ var QR = (function () {
             (A.p === 2 * C.p ? T : F).push(A.n + 'は、' + C.n + 'の2倍です');
             T.push(B.n + 'と' + C.n + 'を合わせると ' + (B.p + C.p) + ' % です');
             F.push(B.n + 'と' + D.n + 'を合わせると ' + (B.p + D.p + R.pick([-10, -5, 5, 10])) + ' % です');
-            F.push(C.n + 'が' + (g.th.u === '人' ? 'すきな人は ' : 'は ') + R.int(5, 30) + ' ' + g.th.u + 'です');
+            F.push(C.n + (g.th.u === '人' ? 'がすきな人は ' : 'は ') + R.int(5, 30) + ' ' + g.th.u + 'です');
             (D.p < it[4].p ? T : F).push(D.n + 'がいちばん少ない');
             T.push(A.n + 'がいちばん多い');
             var right2 = R.pick(T), wr2 = R.sample(F, 3);
@@ -7225,7 +7247,7 @@ var QR = (function () {
               key: 'p2' + pi + c + w + sp + ns.join(''),
             }, mc(R, props[pi], ns));
           }
-          var a = R.int(2, 9), x1 = R.int(2, 4), y1 = a * x1, X = R.int(6, 12), x2 = 2 * x1;
+          var a = R.int(2, 9), x1 = R.int(2, 4), y1 = a * x1, x2 = 2 * x1, X = R.int(x2 + 1, 12);
           var ins = [{ label: 'ア', value: 2 * y1 }, { label: 'イ', value: a * X }];
           return {
             q: '○は□に比例しています。表の（ア）（イ）にあてはまる数を書きましょう。',
@@ -7498,8 +7520,7 @@ var QR = (function () {
         name: '正多角形とは',
         make: function (R, lv) {
           if (lv === 1) {
-            var n = R.pick([3, 4, 5, 6, 7, 8, 9, 10]), others = [pname(n + 1), pname(n === 3 ? 5 : n - 1), kan(n) + '角形'];
-            if (n === 4) others = ['正五角形', '正三角形', 'ひし形'];
+            var n = R.pick([3, 4, 5, 6, 7, 8, 9, 10]), others = [pname(n + 1), pname(n === 3 ? 6 : n - 1), pname(n === 3 ? 5 : n === 10 ? 8 : n + 2)];
             return withMc({
               q: '下の図は、辺の長さがすべて等しく、角の大きさもすべて等しい多角形です。この形の名前はどれですか。',
               fig: regSvg(n), size: 'l', point: '辺の数を数えます。辺も角もすべて等しいので「正」がつきます。',
@@ -8166,7 +8187,7 @@ var QR = (function () {
             var v = t === 'side' ? n2 : 2;
             return {
               q: cname(n2) + 'の' + (t === 'side' ? '側面' : '底面') + 'はいくつありますか。',
-              a: v + ' つ', inputs: [{ value: v, unit: 'つ' }], size: 's',
+              a: v + (v < 10 ? ' つ' : ''), inputs: [{ value: v, unit: v < 10 ? 'つ' : '' }], size: 's',
               point: t === 'side' ? '側面の数は、底面の辺の数と同じです。' : 'どんな角柱でも、底面は2つです。',
               key: 'd2' + t + n2,
             };
@@ -8207,10 +8228,10 @@ var QR = (function () {
           }
           if (lv === 2) {
             var n1 = R.pick([3, 4]), n2 = R.int(5, 12);
-            var ins = [0, 1, 2].map(function (k) { return { label: KATA[k], value: val(n2, k), unit: U[k] }; });
+            var ins = [0, 1, 2].map(function (k) { return { label: KATA[k], value: val(n2, k), unit: k === 2 ? '' : U[k] }; });
             return {
               q: '角柱のちょう点・辺・面の数を表にしました。（ア）（イ）（ウ）にあてはまる数を書きましょう。',
-              fig: tbl([['', cname(n1), cname(n2)], ['ちょう点の数（こ）', val(n1, 0), { blank: 'ア' }], ['辺の数（本）', val(n1, 1), { blank: 'イ' }], ['面の数（つ）', val(n1, 2), { blank: 'ウ' }]]),
+              fig: tbl([['', cname(n1), cname(n2)], ['ちょう点の数（こ）', val(n1, 0), { blank: 'ア' }], ['辺の数（本）', val(n1, 1), { blank: 'イ' }], ['面の数', val(n1, 2), { blank: 'ウ' }]]),
               a: ansOf(ins), inputs: ins, size: 'l',
               point: '□角柱のちょう点は □ × 2、辺は □ × 3、面は □ + 2 です。',
               key: 'v2' + n1 + '/' + n2,
@@ -8219,7 +8240,7 @@ var QR = (function () {
           var n3 = R.int(4, 12), t = R.int(0, 2);
           if (t === 0) {
             var V = 2 * n3, F = n3 + 2;
-            return { q: 'ちょう点が ' + V + ' こある角柱の、面の数はいくつですか。', shiki: V + ' ÷ 2 + 2 = ' + F, a: F + ' つ', inputs: [{ value: F, unit: 'つ' }], size: 'm', point: 'まず何角柱かを考えます（' + V + ' ÷ 2 ＝ ' + n3 + '）。', key: 'v3a' + n3 };
+            return { q: 'ちょう点が ' + V + ' こある角柱の、面の数はいくつですか。', shiki: V + ' ÷ 2 + 2 = ' + F, a: F + (F < 10 ? ' つ' : ''), inputs: [{ value: F, unit: F < 10 ? 'つ' : '' }], size: 'm', point: 'まず何角柱かを考えます（' + V + ' ÷ 2 ＝ ' + n3 + '）。', key: 'v3a' + n3 };
           }
           if (t === 1) {
             var E = 3 * n3, V2 = 2 * n3;
@@ -8267,7 +8288,7 @@ var QR = (function () {
             var n2 = R.int(3, 10), k2 = R.int(0, 1);
             return {
               q: cname(n2) + 'で、1つの底面にすい直な' + (k2 ? '辺' : '面') + 'はいくつありますか。',
-              a: n2 + (k2 ? ' 本' : ' つ'), inputs: [{ value: n2, unit: k2 ? '本' : 'つ' }], size: 's',
+              a: n2 + (k2 ? ' 本' : n2 < 10 ? ' つ' : ''), inputs: [{ value: n2, unit: k2 ? '本' : n2 < 10 ? 'つ' : '' }], size: 's',
               point: k2 ? 'たての辺はすべて底面にすい直です。' : '側面はすべて底面にすい直です。もう1つの底面は平行です。',
               key: 'h2c' + n2 + k2,
             };
@@ -8371,7 +8392,7 @@ var QR = (function () {
           }
           var n3 = R.pick([4, 5, 6, 8]), s3 = R.int(2, 9), h3 = R.int(3, 15), S3 = n3 * s3 * 2 + n3 * h3;
           return {
-            q: '底面が1辺 ' + s3 + ' cm の正' + kan(n3) + '角形で、高さが ' + h3 + ' cm の' + cname(n3) + 'があります。辺の長さを全部たすと何 cm ですか。',
+            q: '底面が1辺 ' + s3 + ' cm の' + (n3 === 4 ? '正方形' : '正' + kan(n3) + '角形') + 'で、高さが ' + h3 + ' cm の' + cname(n3) + 'があります。辺の長さを全部たすと何 cm ですか。',
             shiki: s3 + ' × ' + (2 * n3) + ' + ' + h3 + ' × ' + n3 + ' = ' + S3, a: S3 + ' cm', inputs: [{ value: S3, unit: 'cm' }], size: 'l',
             point: '底面の辺は ' + n3 + ' × 2 ＝ ' + 2 * n3 + ' 本、高さの辺は ' + n3 + ' 本です。',
             key: 'm3r' + n3 + '/' + s3 + '/' + h3,
@@ -8890,7 +8911,7 @@ function renderPlay() {
     if (p.frame && !P.done) h += '<div class="fg">' + p.frame + '</div>';
     if (kind === 'choice') {
       h += '<div class="chs">' + p.choices.map(function (c, k) {
-        return '<button data-i="' + i + '" data-k="' + k + '" class="' + (st.k === k ? 'on' : '') + '"' + (P.done ? ' disabled' : '') + '>' + SHEET.KANA[k] + '　' + c + '</button>';
+        return '<button data-i="' + i + '" data-k="' + k + '" class="' + (st.k === k ? 'on' : '') + '"' + (P.done ? ' disabled' : '') + '>' + SHEET.sign(p, k) + '　' + c + '</button>';
       }).join('') + '</div>';
     } else if (kind === 'input') {
       h += '<div class="ins">' + p.inputs.map(function (x, k) {
@@ -8901,7 +8922,7 @@ function renderPlay() {
       h += '<div class="note">' + KT('ノートに答えを書いてから、答え合わせで答えを見て、自分で○をつけてね。') + '</div>';
     }
     if (P.done) {
-      h += '<div class="res">' + KT('答え') + '　<b>' + (p.choices ? SHEET.KANA[p.answer] + '　' + p.choices[p.answer] : (p.shiki ? p.shiki + '　' : '') + p.a) + '</b></div>';
+      h += '<div class="res">' + KT('答え') + '　<b>' + (p.choices ? SHEET.sign(p, p.answer) + '　' + p.choices[p.answer] : (p.shiki ? p.shiki + '　' : '') + p.a) + '</b></div>';
       if (p.work) h += '<div class="fg">' + p.work + '</div>';
       if (p.point) h += '<div class="res" style="color:#7a4b00">ポイント：' + p.point + '</div>';
       if (kind === 'self') h += '<div class="self"><button data-self="' + i + '" data-v="1" class="' + (st.ok ? 'on' : '') + '">できた</button><button data-self="' + i + '" data-v="0" class="' + (st.ok === false ? 'on' : '') + '">まちがえた</button></div>';
@@ -8943,7 +8964,7 @@ function checkPlay() {
   P.book.probs.forEach(function (p, i) {
     var a = P.ans[i], kind = inputsOf(p);
     if (kind === 'choice') a.ok = a.k === p.answer;
-    else if (kind === 'input') a.ok = p.inputs.every(function (x, k) { return sameAns(a.v && a.v[k], x.value, x.alt); });
+    else if (kind === 'input') a.ok = okInputs(p.inputs, a.v);
     else a.ok = null;   // 自分で○つけ
   });
   P.done = true;

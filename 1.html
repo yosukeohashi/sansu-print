@@ -71,6 +71,8 @@
 .ans .pb .pt::before { content: 'まちがえやすいポイント　'; font-weight: 700; }
 .pb .ch { display: flex; flex-wrap: wrap; gap: 3px 20px; margin-top: 4px; }
 .pb .ch span { display: inline-flex; align-items: baseline; gap: 2px; }
+/* 図のはしの文字が切れないように */
+.pb svg, .card .fg svg { overflow: visible; }
 .pb .ch span::before { content: attr(data-k) ' '; font-weight: 700; }
 .ans .pb .ch span.ok { color: #c0392b; font-weight: 700; text-decoration: underline; }
 .ans .pb .ch span.ok svg { outline: 2px solid #c0392b; outline-offset: 2px; border-radius: 4px; }
@@ -632,7 +634,7 @@ var H = (function () {
     function Y(v) { return B - (B - T) * (v - o.min) / (o.max - o.min); }
     var b = '';
     /* 目もりの数字は、間が 22 以上あくように 1・2・5・10 目もりおきに書く（書いた線は少しこく） */
-    var nst = Math.round((o.max - o.min) / o.step), gap = (B - T) / nst, ev = [1, 2, 5, 10].filter(function (k) { return gap * k >= 22; })[0] || 10;
+    var nst = Math.round((o.max - o.min) / o.step), gap = (B - T) / nst, ev = o.ev || [1, 2, 5, 10].filter(function (k) { return gap * k >= 22; })[0] || 10;
     for (var j = 0; j <= nst; j++) {
       var v = o.min + j * o.step, q = v / (o.step * ev), lab = Math.abs(q - Math.round(q)) < 1e-6;
       b += line(L, Y(v), Rr, Y(v), { c: lab && ev > 1 ? '#888' : '#bbb', w: 0.8 });
@@ -858,7 +860,9 @@ var PRINT = (function () {
    プリントの HTML（問題 / 答え）
    ===================================================================== */
 var SHEET = (function () {
-  var KANA = ['ア', 'イ', 'ウ', 'エ', 'オ', 'カ'];
+  var KANA = ['ア', 'イ', 'ウ', 'エ', 'オ', 'カ'], MARU = ['①', '②', '③', '④', '⑤', '⑥'];
+  /** 選択肢の記号。図の中の記号もカタカナの問題は、p.maru = true で ①②③ にする */
+  function sign(p, k) { return (p.maru ? MARU : KANA)[k]; }
   /* 答えを書く場所をそろえる：問題文や図に □ がなく、筆算のわくもない問題には、
      inputs（タブレットの答えらん）と同じ形の「答え［　］たんい」のらんを出す */
   /* 問題文・図の □ の数が答えの数より少ないとき（□ がないときもふくむ）に出す */
@@ -936,7 +940,7 @@ var SHEET = (function () {
     h += '<p class="q">' + lines(qf.q) + '</p>';
     if (p.fig) h += '<div class="fg">' + qf.fig + '</div>';
     if (p.choices) {
-      h += '<div class="ch">' + p.choices.map(function (c, k) { return '<span data-k="' + KANA[k] + '"' + (ans && k === p.answer ? ' class="ok"' : '') + '>' + c + '</span>'; }).join('') + '</div>';
+      h += '<div class="ch">' + p.choices.map(function (c, k) { return '<span data-k="' + sign(p, k) + '"' + (ans && k === p.answer ? ' class="ok"' : '') + '>' + c + '</span>'; }).join('') + '</div>';
     }
     if (ans) {
       if (p.work && !p.shiki) h += '<div class="wk">' + p.work + '</div>';
@@ -984,9 +988,18 @@ var SHEET = (function () {
     return h;
   }
   /* qr … プリント番号から QR の SVG を返す関数（アプリの画面が入れる）。null なら QR なし */
-  return { html: html, probHtml: probHtml, lines: lines, KANA: KANA, title: title, qr: null };
+  return { html: html, probHtml: probHtml, lines: lines, KANA: KANA, sign: sign, title: title, qr: null };
 })();
 
+/* 「1 km 0 m」の 0 のように、ほかのらんに答えが入っていて 0 のらんだけ空いているときは、0 と見る */
+function okInputs(inputs, vals) {
+  vals = vals || [];
+  var some = inputs.some(function (x, k) { return normAns(vals[k]) !== ''; });
+  return inputs.every(function (x, k) {
+    if (some && x.unit && normAns(vals[k]) === '' && normAns(x.value) === '0') return true;
+    return sameAns(vals[k], x.value, x.alt);
+  });
+}
 /* 答えの判定（タブレット用）：全角→半角、空白・カンマを消して、数ならあたいでくらべる */
 function normAns(s) {
   return String(s == null ? '' : s)
@@ -1466,7 +1479,7 @@ var QR = (function () {
     { t: '男の子が {a}、女の子が {b} います。みんなで {Q} いますか。', u: '人' },
     { t: 'ゆいは シールを {a}、みおは {b} もって います。あわせて {Q}ですか。', u: 'まい' },
     { t: 'あかい くるまが {a}、しろい くるまが {b} とまって います。あわせて {Q}ですか。', u: 'だい' },
-    { t: 'かごに みかんが {a}、さらに {b} あります。あわせて {Q} ありますか。', u: 'こ' },
+    { t: 'かごに みかんが {a}、おさらに {b} あります。あわせて {Q} ありますか。', u: 'こ' },
     { t: 'えんぴつを みぎてに {a}、ひだりてに {b} もって います。あわせて {Q}ですか。', u: 'ほん' },
   ];
   var ADD_F = [
@@ -1570,7 +1583,7 @@ var QR = (function () {
       }
       var m = mc(R, x + 'と ' + (t - x), wr);
       return ext({ q: 'あわせて ' + t + 'に なる くみは どれですか。', a: x + 'と ' + (t - x), size: 'm', key: 'c' + t + '/' + x,
-        point: 'ほかの くみは ' + t + 'より 1 おおいか すくないです。' }, m);
+        point: 'ほかの くみは ' + t + 'には なりません。' }, m);
     }
     var p = R.int(1, t - 1);
     return { q: '？に はいる かずを かきましょう。', fig: cherry('？', p, t - p), a: String(t), inputs: [{ value: t }], size: 's', key: 'r' + p + '/' + (t - p),
@@ -1703,7 +1716,7 @@ var QR = (function () {
           var up = R.chance(0.5), seq = up ? [0, 1, 2, 3, 4] : [5, 4, 3, 2, 1, 0], h = up ? R.int(0, 2) : R.int(3, 5), v = seq[h];
           var items = seq.slice(); items[h] = '？';
           return { q: '？に はいる かずを かきましょう。', fig: cards(items), a: String(v), inputs: [{ value: v }], size: 'm', key: items.join(','),
-            point: '1より 1 小さい かずは 0です。' };
+            point: v === 0 ? '1より 1 小さい かずは 0です。' : '1ずつ ' + (up ? '大きく' : '小さく') + ' なって います。' };
         }
         if (R.chance(0.5)) {
           var it = R.pick([{ n: 'りんご', u: 'こ', w: 'たべると', p: 'さらの りんご', v: 'あります' }, { n: 'かえる', u: 'ひき', w: 'いけに はいると', p: 'いわの 上の かえる', v: 'います' }, { n: 'ことり', u: 'わ', w: 'とんで いくと', p: 'きの ことり', v: 'います' }]);
@@ -1883,7 +1896,7 @@ var QR = (function () {
         var right = meth ? group : only;
         var m3 = mc(R, right, [meth ? only : group, back, more]);
         return ext({ q: '「まえから ' + ctr(k3, 'ひき') + (meth ? '' : 'め') + '」は どれですか。', fig: row(names, { ends: ['まえ', 'うしろ'] }), a: right, size: 'l', wide: true,
-          key: 'a' + names.join('') + k3 + meth, point: '「' + ctr(k3, 'ひき') + '」は ' + k3 + 'ひき ぜんぶ、「' + ctr(k3, 'ひき') + 'め」は 1ぴきだけです。' }, m3);
+          key: 'a' + names.join('') + k3 + meth, point: '「' + ctr(k3, 'ひき') + '」は ' + ctr(k3, 'ひき') + ' ぜんぶ、「' + ctr(k3, 'ひき') + 'め」は 1ぴきだけです。' }, m3);
       }),
 
       T('g', 'たてとよこ', function (R, lv) {
@@ -2296,7 +2309,7 @@ var QR = (function () {
         var r = subPair(R, 5, 10);
         var tp3 = R.pick(PART.concat(SUB_C.filter(function (x) { return x.rev; })));
         return { q: fill(tp3, r[0], r[1], r[0] - r[1]), shiki: sub(r[0], r[1]), a: ctr(r[0] - r[1], tp3.u), inputs: inp(r[0] - r[1], tp3.u), size: 'l',
-          key: 's' + tp3.t.slice(0, 6) + r.join('-'), point: '「ぜんぶで」と あっても、のこりの ぶぶんを きく ときは ひきざんです。' };
+          key: 's' + tp3.t.slice(0, 6) + r.join('-'), point: tp3.rev ? 'ちがいを きいて いるので ひきざんです。おおい ほうから すくない ほうを ひきます。' : tp3.t.indexOf('ぜんぶで') >= 0 ? '「ぜんぶで」と あっても、のこりの ぶぶんを きく ときは ひきざんです。' : 'のこりの ぶぶんを きいて いるので ひきざんです。' };
       }),
     ],
   });
@@ -2832,7 +2845,7 @@ var QR = (function () {
         else if (lv === 2 && R.chance(0.5)) q = nm(cols[j].k) + 'は ' + nm(cols[i].k) + 'より なんこ すくないですか。';
         else q = nm(cols[i].k) + 'は ' + nm(cols[j].k) + 'より なんこ おおいですか。';
         return { q: q, fig: egraph(cols), shiki: lv > 1 ? ns[i] + ' − ' + ns[j] + ' = ' + df : undefined, a: df + 'こ', inputs: [{ value: df, unit: 'こ' }], size: 'm',
-          point: 'ならんで いない ますの かずが ちがいです。' + ns[i] + 'こと こたえないように。', key: 'h' + cKey(cols) + i + j + q.length };
+          point: '1つずつ ならべて、あまった ぶんが ちがいです。' + ns[i] + 'こと こたえないように。', key: 'h' + cKey(cols) + i + j + q.length };
       } },
 
       { name: 'おなじかずは', make: function (R, lv) {
@@ -2986,8 +2999,8 @@ var QR = (function () {
         }
         var v = R.pick(['up', 'twenty', 'down']);
         if (v === 'up') { var b3 = R.int(1, 9); return { q: '10より ' + b3 + ' 大きい かずは いくつですか。', a: String(10 + b3), inputs: [{ value: 10 + b3 }], size: 's', key: 'd' + b3 }; }
-        if (v === 'twenty') { var t = R.pick([[10, '10と 10で いくつですか。', 20], [20, '20は 10と いくつですか。', 10], [19, '19は 10と いくつですか。', 9], [11, '10と 1で いくつですか。', 11]]);
-          return { q: t[1], a: String(t[2]), inputs: [{ value: t[2] }], size: 's', point: '10が 2つで 20です。', key: 'e' + t[0] }; }
+        if (v === 'twenty') { var t = R.pick([[10, '10と 10で いくつですか。', 20, '10が 2つで 20です。'], [20, '20は 10と いくつですか。', 10, '10が 2つで 20です。'], [19, '19は 10と いくつですか。', 9, '19は 10の まとまりと、ばらが 9こです。'], [11, '10と 1で いくつですか。', 11, '10と 1で 11です。101と かかないように。']]);
+          return { q: t[1], a: String(t[2]), inputs: [{ value: t[2] }], size: 's', point: t[3], key: 'e' + t[0] }; }
         var b4 = R.int(1, 9), n4 = 10 + b4;
         return { q: n4 + 'から 10を とると いくつですか。', a: String(b4), inputs: [{ value: b4 }], size: 's', point: '10の まとまりを とると、ばらが のこります。', key: 'f' + b4 };
       } },
@@ -3066,7 +3079,7 @@ var QR = (function () {
         }
         if (lv === 2) {
           var t = distinct(R, 3, 9, 20, 1), bg = R.chance(0.5), r2 = String(bg ? Math.max.apply(null, t) : Math.min.apply(null, t));
-          return ext({ q: 'いちばん ' + (bg ? '大きい' : '小さい') + ' かずは どれですか。', a: r2, size: 's', point: '10の まとまりが ない 1けたの かずは 小さいです。', key: 'u' + t + bg },
+          return ext({ q: 'いちばん ' + (bg ? '大きい' : '小さい') + ' かずは どれですか。', a: r2, size: 's', point: Math.min.apply(null, t) < 10 ? '10の まとまりが ない 1けたの かずは 小さいです。' : Math.max.apply(null, t) === 20 ? '20は 10の まとまりが 2つ あります。' : '10の まとまりは どれも 1つです。ばらの かずで くらべます。', key: 'u' + t + bg },
             fixed(t.map(String), r2));
         }
         var a = R.int(11, 17), d = R.int(1, 3), up = R.chance(0.5), ans = up ? a + d : a - d;
@@ -3116,7 +3129,7 @@ var QR = (function () {
         var f = R.int(0, 2);
         if (f === 0) { var st = R.int(17, 26), arr = [st, st + 1, st + 2, st + 3, st + 4], h = R.int(1, 4);
           return { q: '□に はいる かずを かきましょう。<br>' + seqQ(arr, h), a: String(arr[h]), inputs: [{ value: arr[h] }], size: 's', inline: true,
-            point: '29の つぎは 30です。', key: 'F' + st + h }; }
+            point: st + 4 >= 30 ? '29の つぎは 30です。' : st <= 19 ? '19の つぎは 20です。' : '1ずつ 大きく なって います。', key: 'F' + st + h }; }
         if (f === 1) { var a = R.int(21, 29); return { q: a + 'の つぎの かずと、まえの かずを かきましょう。', a: 'つぎ ' + (a + 1) + '、まえ ' + (a - 1),
           inputs: [{ label: 'つぎ', value: a + 1 }, { label: 'まえ', value: a - 1 }], size: 's', key: 'G' + a }; }
         var c2 = R.int(0, 9);
@@ -3207,7 +3220,7 @@ var QR = (function () {
         var T = R.pick([[12, 30], [6, 0], [6, 30], [11, 30], [12, 0], [5, 30], [1, 0], [1, 30]]);
         var right = ts(T[0], T[1]);
         return ext({ q: 'なんじ、または なんじはんですか。', fig: clk(T[0], T[1]), a: right, size: 's',
-          point: T[1] ? 'みじかい はりは ' + T[0] + 'を すぎた ところです。' : 'ながい はりの ' + T[0] + 'では なく、12を さす ときは ちょうどです。', key: 'n' + T },
+          point: T[1] ? 'みじかい はりは ' + T[0] + 'を すぎた ところです。' : 'ながい はりが 12を さして いるので、ちょうど ' + T[0] + 'じです。', key: 'n' + T },
           mc(R, right, T[1] ? [ts(nx(T[0]), 30), ts(6, 0) === right ? ts(12, 30) : ts(6, T[0] === 6 ? 30 : 0), ts(T[0], 0)] : [ts(12, T[0] === 12 ? 30 : 0) === right ? ts(12, 30) : ts(12, 0), ts(T[0], 30), ts(pv(T[0]), 30)]));
       } },
 
@@ -3283,7 +3296,7 @@ var QR = (function () {
         var t = seq[hole];
         return { q: '□に はいる じこくを かきましょう。<br>' + seq.map(function (s, i) { return '<span style="white-space:nowrap">' + (i === hole ? H.box(3.5) : ts(s[0], s[1])) + (i < seq.length - 1 ? ' →' : '') + '</span>'; }).join(' '),
           a: ts(t[0], t[1]), inputs: tin(t[0], t[1]), size: 'm', inline: true,
-          point: step === 2 ? '1じかんずつ すすみます。' : step === -1 ? 'じこくが もどって います。' : 'なんじ と なんじはんが じゅんに ならびます。' + (lv === 3 ? '12じの つぎは 1じです。' : ''),
+          point: step === 2 ? '1じかんずつ すすみます。' : step === -1 ? 'じこくが もどって います。' : 'なんじ と なんじはんが じゅんに ならびます。' + (seq.slice(0, -1).some(function (s) { return s[0] === 12 && s[1] === 30; }) ? '12じはんの つぎは 1じです。' : ''),
           key: 'w' + seq + hole };
       } },
     ],
@@ -3438,7 +3451,6 @@ var QR = (function () {
           var t3 = tri(R, R.pick(OPS4), R.pick([1, 2])), ok = [];
           OPS4.forEach(function (o) {
             var m = o[0] === '+' ? t3.n[0] + t3.n[1] : t3.n[0] - t3.n[1];
-            if (m < 0) return;
             var r = o[1] === '+' ? m + t3.n[2] : m - t3.n[2];
             if (r === t3.r) ok.push(o);
           });
@@ -3829,6 +3841,7 @@ var QR = (function () {
   /** ほん の よみかた（1ぽん 2ほん 3ぼん …） */
   function hon(n) { var d = n % 10; return n + (d === 3 ? 'ぼん' : (d === 1 || d === 6 || d === 8 || d === 0) ? 'ぽん' : 'ほん'); }
   function cnt(sc, n) { return sc.hon ? hon(n) : n + sc.u; }
+  function unitOf(sc, n) { return cnt(sc, n).slice(String(n).length); }
   function story11(sc, a, b) {
     var ini = sc.hon ? hon(a) + sc.ini.slice(2) : a + sc.ini, add = sc.hon ? hon(b) + sc.add.slice(2) : b + sc.add;
     return sc.s + ini + ' ' + add + ' ' + sc.ask;
@@ -3849,11 +3862,12 @@ var QR = (function () {
   }
   function cherryQ(R, a, b, split, lv) {
     var x = split === 1 ? b : a, other = split === 1 ? a : b, p1 = 10 - other, p2 = x - p1, s = a + b;
-    var parts = [p1, p2];
+    // 10を つくる かず p1 は、あいての かずの となり（まえを わける ときは 右）に おく
+    var parts = split === 1 ? [p1, p2] : [p2, p1];
     return { q: split === 1 ? 'さくらんぼけいさんで けいさんしましょう。 ○と □に かずを かきましょう。' : 'まえの ' + a + 'を わけて けいさんしましょう。 ○と □に かずを かきましょう。', frame: cherry(a, b, split), work: cherry(a, b, split, parts, s),
-      a: '○ ' + p1 + ' と ' + p2 + '、 こたえ ' + s,
-      inputs: [{ label: '左の ○', value: p1 }, { label: '右の ○', value: p2 }, { label: 'こたえ', value: s }], size: 'm',
-      point: other + 'は あと ' + p1 + 'で 10。 ' + x + 'を ' + p1 + 'と ' + p2 + 'に わけ、 10と ' + p2 + 'で ' + s + '。',
+      a: '○ ' + parts[0] + ' と ' + parts[1] + '、 こたえ ' + s,
+      inputs: [{ label: '左の ○', value: parts[0] }, { label: '右の ○', value: parts[1] }, { label: 'こたえ', value: s }], size: 'm',
+      point: other + 'は あと ' + p1 + 'で 10。 ' + x + 'を ' + parts[0] + 'と ' + parts[1] + 'に わけ、 10と ' + p2 + 'で ' + s + '。',
       key: 'ch' + a + '+' + b + '/' + split };
   }
   /** 9たす・8たす などの 小テーマ */
@@ -3863,16 +3877,17 @@ var QR = (function () {
       point: a + 'は あと ' + (10 - a) + 'で 10。 ' + b + 'を ' + (10 - a) + 'と ' + (b - 10 + a) + 'に わけます。', key: a + '+' + b };
     if (lv === 2) {
       var sc = R.pick(SC11);
-      return { q: story11(sc, a, b), shiki: a + ' + ' + b + ' = ' + s, a: cnt(sc, s), inputs: [{ value: s, unit: sc.u }], size: 'l',
+      return { q: story11(sc, a, b), shiki: a + ' + ' + b + ' = ' + s, a: cnt(sc, s), inputs: [{ value: s, unit: unitOf(sc, s) }], size: 'l',
         point: 'ふえると いくつなので たしざんです。', key: sc.u + a + '+' + b };
     }
     var f = R.int(0, 2);
-    if (f === 1 && b < 4) f = 0;
+    if (f === 1 && b < 5) f = 0;
     if (f === 0) return { q: a + ' + ' + BOX() + ' = ' + s, a: String(b), inputs: [{ value: b }], inline: true, size: 's',
       point: a + 'と いくつで ' + s + 'か かんがえます。 ' + a + 'は あと ' + (10 - a) + 'で 10、 10と ' + (s - 10) + 'で ' + s + '。', key: 'x' + a + '+' + b };
     if (f === 1) {
       var right = (10 - a) + 'と ' + (b - 10 + a), wr = [];
-      for (var i = 1; i < b; i++) { var w = i + 'と ' + (b - i); if (w !== right) wr.push(w); }
+      // ひだりと みぎを 入れかえただけの ものは おなじ わけかた なので 入れない
+      for (var i = 1; i < b; i++) if (i !== 10 - a && i !== b - 10 + a) wr.push(i + 'と ' + (b - i));
       return ext({ q: a + ' + ' + b + ' を けいさんします。 ' + b + 'を どう わけると よいですか。', a: right, size: 'm',
         point: a + 'を 10に する ために、 ' + b + 'から ' + (10 - a) + 'を もらいます。', key: 'w' + a + '+' + b }, mc(R, right, R.shuffle(wr)));
     }
@@ -3927,11 +3942,11 @@ var QR = (function () {
         else { b = R.pick([8, 7, 9]); for (;;) { a = R.int(3, 7); if (a + b >= 11 && a < b) break; } }
         if (lv < 3) return cherryQ(R, a, b, 0, lv);
         var p1 = 10 - b, p2 = a - p1, s = a + b;
-        var right = a + 'を ' + p1 + 'と ' + p2 + 'に わけ、 ' + b + 'と ' + p1 + 'で 10、 10と ' + p2 + 'で ' + s;
+        var right = a + 'を ' + p2 + 'と ' + p1 + 'に わけ、 ' + b + 'と ' + p1 + 'で 10、 10と ' + p2 + 'で ' + s;
         var wr = [
-          a + 'を ' + p2 + 'と ' + p1 + 'に わけ、 ' + b + 'と ' + p2 + 'で 10、 10と ' + p1 + 'で ' + s,
-          a + 'を ' + p1 + 'と ' + p2 + 'に わけ、 ' + b + 'と ' + p1 + 'で 10、 10と ' + p2 + 'で ' + (s + 1),
-          a + 'を ' + p1 + 'と ' + p2 + 'に わけ、 ' + b + 'と ' + p1 + 'で 10、 10と ' + p1 + 'で ' + (10 + p1),
+          a + 'を ' + p1 + 'と ' + p2 + 'に わけ、 ' + b + 'と ' + p2 + 'で 10、 10と ' + p1 + 'で ' + s,
+          a + 'を ' + p2 + 'と ' + p1 + 'に わけ、 ' + b + 'と ' + p1 + 'で 10、 10と ' + p2 + 'で ' + (s + 1),
+          a + 'を ' + p2 + 'と ' + p1 + 'に わけ、 ' + b + 'と ' + p1 + 'で 10、 10と ' + p1 + 'で ' + (10 + p1),
         ];
         return ext({ q: a + ' + ' + b + ' を、 まえの ' + a + 'を わけて けいさんします。 ただしいのは どれですか。', a: right, size: 'l',
           point: b + 'は あと ' + p1 + 'で 10。 ' + a + 'から ' + p1 + 'を わたします。', key: 'm' + a + '+' + b }, mc(R, right, wr));
@@ -3999,7 +4014,7 @@ var QR = (function () {
           return { q: t.p + t.c(ab[0]) + '、 ' + t.r + t.c(ab[1]) + ' ' + t.v + '。 ' + t.ask,
             shiki: ab[0] + ' + ' + ab[1] + ' = ' + s, a: t.c(s), inputs: [{ value: s, unit: t.u }], size: 'l', point: '「あわせて」「ぜんぶで」は たしざんです。', key: t.p + ab.join('+') };
         }
-        if (lv === 2) { var ab2 = carry(R); return { q: story11(sc, ab2[0], ab2[1]), shiki: ab2[0] + ' + ' + ab2[1] + ' = ' + (ab2[0] + ab2[1]), a: cnt(sc, ab2[0] + ab2[1]), inputs: [{ value: ab2[0] + ab2[1], unit: sc.hon ? 'ほん' : sc.u }], size: 'l', point: 'ふえると いくつかを もとめるので たしざんです。', key: sc.u + ab2.join('+') }; }
+        if (lv === 2) { var ab2 = carry(R); return { q: story11(sc, ab2[0], ab2[1]), shiki: ab2[0] + ' + ' + ab2[1] + ' = ' + (ab2[0] + ab2[1]), a: cnt(sc, ab2[0] + ab2[1]), inputs: [{ value: ab2[0] + ab2[1], unit: unitOf(sc, ab2[0] + ab2[1]) }], size: 'l', point: 'ふえると いくつかを もとめるので たしざんです。', key: sc.u + ab2.join('+') }; }
         // lv3：3つの かず（さいごに くり上がり）
         for (;;) {
           var a = R.int(2, 7), b = R.int(1, 9 - a), c = R.int(2, 9), m = a + b;
@@ -4242,7 +4257,7 @@ var QR = (function () {
               point: 'つつの かたちも ボールの かたちも ころがります。', key: 'r' + list.join() };
           }
           var pr = R.sample(CATS, 2), x = catCount(list, pr[0]), y = catCount(list, pr[1]);
-          if (x <= y || x - y > 5) continue;
+          if (y === 0 || x <= y || x - y > 5) continue;
           return { q: CAT[pr[0]] + 'は、 ' + CAT[pr[1]] + 'より いくつ おおいですか。', fig: sceneFig(list, cols), shiki: x + ' ' + MI + ' ' + y + ' = ' + (x - y), a: (x - y) + 'こ',
             inputs: [{ value: x - y, unit: 'こ' }], size: 'l', point: 'それぞれ かぞえてから、 ちがいを もとめます。', key: 'd' + pr.join() + list.join() };
         }
@@ -4654,7 +4669,7 @@ var QR = (function () {
         if (lv === 1) {
           var t = R.int(2, 9), o = R.int(0, 9), n = 10 * t + o;
           return { q: 'ブロックは なんこ ありますか。', fig: tens(0, t, o), a: n + 'こ', inputs: [{ value: n, unit: 'こ' }], size: 'm',
-            point: '10の ぼうが ' + t + '本で ' + (10 * t) + '。' + (o ? (o * 10 + t) + ' と かかないように。' : ''), key: 'a' + n };
+            point: '10の ぼうが ' + t + '本で ' + (10 * t) + '。' + (o && o !== t ? (o * 10 + t) + ' と かかないように。' : ''), key: 'a' + n };
         }
         if (lv === 2) {
           if (R.chance(0.5)) {
@@ -4664,7 +4679,7 @@ var QR = (function () {
           }
           var t2 = R.int(2, 9), o2 = R.int(1, 9);
           return { q: '10 が ' + t2 + 'こと、1 が ' + o2 + 'こで いくつですか。', a: String(10 * t2 + o2), inputs: [{ value: 10 * t2 + o2 }], size: 's',
-            point: (o2 * 10 + t2) + ' や ' + (t2 + o2) + ' では ありません。', key: 'c' + t2 + o2 };
+            point: (o2 === t2 ? '' : (o2 * 10 + t2) + ' や ') + (t2 + o2) + ' では ありません。', key: 'c' + t2 + o2 };
         }
         var t3 = R.int(2, 9), o3 = R.int(1, 9), n3 = 10 * t3 + o3;
         return { q: n3 + ' は、10 が ' + bx() + 'こと 1 が ' + bx() + 'こです。', a: '10 が ' + t3 + 'こ、1 が ' + o3 + 'こ',
@@ -5047,7 +5062,7 @@ var QR = (function () {
           var perm = R.shuffle([0, 1, 2]), rs = perm.map(function (i) { return dims[i]; });
           var big = R.chance(0.5), target = big ? 0 : 2, right2 = LAB[perm.indexOf(target)];
           return ext({ q: '3まいを はしを そろえて かさねました。 いちばん ' + (big ? 'ひろい' : 'せまい') + 'のは どれですか。', fig: overlap(rs, ['あ', 'い', 'う']), a: right2, size: 'm',
-            point: 'ほかの 2まいが ぜんぶ ' + (big ? 'はいる' : 'はみださない') + ' ものを さがします。', key: 'b' + rs.join('/') + big }, fixed(['あ', 'い', 'う'], right2));
+            point: big ? 'ほかの 2まいが ぜんぶ なかに はいる ものを さがします。' : 'ほかの 2まいの なかに ぜんぶ はいる ものを さがします。', key: 'b' + rs.join('/') + big }, fixed(['あ', 'い', 'う'], right2));
         }
         if (R.chance(0.5)) {
           // りょうほう はみだす
@@ -5068,7 +5083,7 @@ var QR = (function () {
         var nm = R.sample(THINGS, 3);
         if (lv === 1 || lv === 2) {
           var w1 = R.int(4, 7), h1 = R.int(4, 6), w2, h2, same = lv === 2 && R.chance(0.2);
-          if (same) { w2 = w1; h2 = h1; } else { w2 = R.int(2, w1 - 1); h2 = R.int(2, h1 - 1); }
+          if (same) { w2 = w1; h2 = h1; } else { w2 = R.int(3, w1 - 1); h2 = R.int(2, h1 - 1); } // はばは 3ます から（4文字の 名前が はいる）
           var sw = R.chance(0.5), A = sw ? [w2, h2] : [w1, h1], B = sw ? [w1, h1] : [w2, h2];
           var wide = lv === 1 ? true : R.chance(0.4);
           var right = same ? 'おなじ' : ((sw === !wide) ? nm[0] : nm[1]);
@@ -5088,12 +5103,12 @@ var QR = (function () {
         if (R.chance(0.5)) {
           var dims = [[R.int(6, 8), R.int(5, 6)]];
           dims.push([R.int(4, dims[0][0] - 1), R.int(3, dims[0][1] - 1)]);
-          dims.push([R.int(2, dims[1][0] - 1), R.int(2, dims[1][1] - 1)]);
+          dims.push([R.int(3, dims[1][0] - 1), R.int(2, dims[1][1] - 1)]); // はばは 3ます から
           // nm[i] の大きさ = dims[ord.indexOf(i)]
           var rs = [0, 1, 2].map(function (i) { return dims[ord.indexOf(i)]; });
           var rt = nm[ord[big ? 0 : 2]];
           return ext({ q: '3まいを はしを そろえて かさねました。 いちばん ' + (big ? 'ひろい' : 'せまい') + 'のは どれですか。', fig: overlap(rs, nm), a: rt, size: 'l',
-            point: 'ほかの 2まいが なかに はいるのが いちばん ひろい ものです。', key: 'b' + nm.join('') + ord.join('') + big }, fixed(nm, rt));
+            point: big ? 'ほかの 2まいが なかに はいるのが いちばん ひろい ものです。' : 'ほかの 2まいの なかに はいるのが いちばん せまい ものです。', key: 'b' + nm.join('') + ord.join('') + big }, fixed(nm, rt));
         }
         var t1 = nm[ord[1]] + 'より ' + nm[ord[0]] + 'が ひろい', t2 = nm[ord[2]] + 'より ' + nm[ord[1]] + 'が ひろい';
         var rt2 = nm[ord[big ? 0 : 2]];
@@ -5958,7 +5973,7 @@ var QR = (function () {
   var SK2 = {
     ROW3: [['s', 0, 1], ['s', 1, 1], ['s', 2, 1]], SQ22: [['s', 0, 1], ['s', 1, 1], ['s', 0, 2], ['s', 1, 2]], L3: [['s', 0, 1], ['s', 0, 2], ['s', 1, 2]],
     HOUSE2: [['s', 0, 1], ['s', 1, 1], ['u', 0, 1], ['u', 1, 1]], ZZ3: [['u', 0, 1], ['d', 0.5, 1], ['u', 1, 1]], ZZ4: [['u', 0, 1], ['d', 0.5, 1], ['u', 1, 1], ['d', 1.5, 1]],
-    ROOF2: [['s', 0, 1], ['s', 1, 1], ['u', 0.5, 1]], TOWER: [['s', 0, 1], ['s', 0, 2], ['u', 0, 1]],
+    ROOF2: [['s', 0, 1], ['s', 1, 1], ['u', 0, 1]], TOWER: [['s', 0, 1], ['s', 0, 2], ['u', 0, 1]],
   };
   function skMirror(parts) {
     var mx = -Infinity;
@@ -6096,7 +6111,7 @@ var QR = (function () {
           var k = R.pick(lv === 1 ? ['SQ', 'TRI2', 'PAR', 'TRAP3', 'RECT', 'BIGT', 'DIA', 'TRAP4', 'PAR4'] : ['HOUSE', 'TRAP6', 'RECT3', 'LSH', 'SQ2', 'BIGT9']);
           var ts = turnT(R, TS[k]), n = ts.length;
           return { q: 'いろいた なんまいで できて いますか。', fig: tileFig(ts, autoG(ts)), a: n + 'まい', inputs: [{ value: n, unit: 'まい' }], size: 's',
-            point: lv === 1 ? 'さんかく 1つが いろいた 1まい。ましかくは 2まいです。' : '1まいずつ しるしを つけながら かぞえます。', key: 'a' + keyT(ts) };
+            point: lv === 1 ? 'さんかく 1つを 1まいと かぞえます。' : '1まいずつ しるしを つけながら かぞえます。', key: 'a' + keyT(ts) };
         }
         var ns = pickShapes(R, ['SQ', 'TRI2', 'TRAP3', 'RECT', 'BIGT', 'DIA', 'HOUSE', 'SQ2', 'RECT3', 'BIGT9'], 3, true);
         var pics = ns.map(function (x) { return turnT(R, TS[x]); });
@@ -6117,7 +6132,7 @@ var QR = (function () {
           var nm = R.pick(['いえ', 'さかな', 'ふね', 'やじるし']), ts = pic(nm);
           if (nm === 'やじるし' && R.chance(0.5)) ts = rotT(ts);
           return { q: nm + 'が できました。いろいた なんまいで できて いますか。', fig: tileFig(ts, autoG(ts, 140)), a: ts.length + 'まい', inputs: [{ value: ts.length, unit: 'まい' }], size: 's',
-            point: 'ましかくに 見える ところは 2まいです。', key: 'a' + nm + keyT(ts) };
+            point: 'さんかく 1つを 1まいと かぞえます。', key: 'a' + nm + keyT(ts) };
         }
         if (lv === 2) {
           if (R.chance(0.4)) {
@@ -6273,11 +6288,11 @@ var QR = (function () {
         var w = R.int(3, 6), h = R.int(2, 3), rect = [[0, 0], [w, 0], [w, h], [0, h]], fg = dotFig(w + 1, h + 1, [rect], 24, { fill: '#fdf1c7' });
         if (v === 1) {
           var inn = (w - 1) * (h - 1);
-          return { q: 'しかくの なかに ある てんは いくつですか。（せんの 上の てんは かぞえません）', fig: fg, a: inn + 'つ', inputs: [{ value: inn, unit: 'つ' }], size: 's',
+          return { q: 'しかくの なかに ある てんは いくつですか。（せんの 上の てんは かぞえません）', fig: fg, a: inn + 'こ', inputs: [{ value: inn, unit: 'こ' }], size: 's',
             point: 'せんの 上の てんを 入れないように 気を つけます。', key: 'd' + w + '/' + h };
         }
         var on = 2 * (w + h);
-        return { q: 'しかくの せんの 上に ある てんは いくつですか。', fig: fg, a: on + 'つ', inputs: [{ value: on, unit: 'つ' }], size: 's',
+        return { q: 'しかくの せんの 上に ある てんは いくつですか。', fig: fg, a: on + 'こ', inputs: [{ value: on, unit: 'こ' }], size: 's',
           point: 'かどの てんを 2かい かぞえないように、ぐるっと 1しゅう かぞえます。', key: 'e' + w + '/' + h };
       } },
 
@@ -6294,7 +6309,7 @@ var QR = (function () {
           var fig = mf.replace('</svg>', '').replace(/viewBox="0 0 ([\d.]+) ([\d.]+)" width="[\d.]+" height="[\d.]+"/, function (_, w, h) { return 'viewBox="0 0 ' + (+w + 60) + ' ' + h + '" width="' + (+w + 60) + '" height="' + h + '"'; });
           fig = fig.replace(/(<svg[^>]*>)/, '$1<g transform="translate(60,0)">') + '</g>' + H.text(28, 52, 'みほん', { size: 13, bold: true }) + '</svg>';
           var cp = picMc(R, small(right), wr.map(small));
-          return ext({ q: 'みほんと おなじ かたちは どれですか。' + (lv === 1 ? '' : '（むきが かわって いる ものも あります）'), fig: fig, size: 'l',
+          return ext({ q: 'みほんと おなじ かたちは どれですか。' + (lv === 1 ? '' : lv === 2 ? '（むきが かわって いる ものも あります）' : '（むきが かわったり、うらがえしに なったり して いる ものも あります）'), fig: fig, size: 'l',
             point: lv === 1 ? 'かどの かずと、へんの ながさを くらべます。' : lv === 2 ? 'まわしても おなじ かたちです。かどの かずと へんを くらべます。' : 'まわしたり うらがえしたり しても おなじ かたちです。かどの かずと へんを くらべます。',
             key: 'a' + ck + '/' + wr.map(canonP).join('/') }, cp);
         }
@@ -6723,7 +6738,7 @@ function renderPlay() {
     if (p.frame && !P.done) h += '<div class="fg">' + p.frame + '</div>';
     if (kind === 'choice') {
       h += '<div class="chs">' + p.choices.map(function (c, k) {
-        return '<button data-i="' + i + '" data-k="' + k + '" class="' + (st.k === k ? 'on' : '') + '"' + (P.done ? ' disabled' : '') + '>' + SHEET.KANA[k] + '　' + c + '</button>';
+        return '<button data-i="' + i + '" data-k="' + k + '" class="' + (st.k === k ? 'on' : '') + '"' + (P.done ? ' disabled' : '') + '>' + SHEET.sign(p, k) + '　' + c + '</button>';
       }).join('') + '</div>';
     } else if (kind === 'input') {
       h += '<div class="ins">' + p.inputs.map(function (x, k) {
@@ -6734,7 +6749,7 @@ function renderPlay() {
       h += '<div class="note">' + KT('ノートに答えを書いてから、答え合わせで答えを見て、自分で○をつけてね。') + '</div>';
     }
     if (P.done) {
-      h += '<div class="res">' + KT('答え') + '　<b>' + (p.choices ? SHEET.KANA[p.answer] + '　' + p.choices[p.answer] : (p.shiki ? p.shiki + '　' : '') + p.a) + '</b></div>';
+      h += '<div class="res">' + KT('答え') + '　<b>' + (p.choices ? SHEET.sign(p, p.answer) + '　' + p.choices[p.answer] : (p.shiki ? p.shiki + '　' : '') + p.a) + '</b></div>';
       if (p.work) h += '<div class="fg">' + p.work + '</div>';
       if (p.point) h += '<div class="res" style="color:#7a4b00">ポイント：' + p.point + '</div>';
       if (kind === 'self') h += '<div class="self"><button data-self="' + i + '" data-v="1" class="' + (st.ok ? 'on' : '') + '">できた</button><button data-self="' + i + '" data-v="0" class="' + (st.ok === false ? 'on' : '') + '">まちがえた</button></div>';
@@ -6776,7 +6791,7 @@ function checkPlay() {
   P.book.probs.forEach(function (p, i) {
     var a = P.ans[i], kind = inputsOf(p);
     if (kind === 'choice') a.ok = a.k === p.answer;
-    else if (kind === 'input') a.ok = p.inputs.every(function (x, k) { return sameAns(a.v && a.v[k], x.value, x.alt); });
+    else if (kind === 'input') a.ok = okInputs(p.inputs, a.v);
     else a.ok = null;   // 自分で○つけ
   });
   P.done = true;
