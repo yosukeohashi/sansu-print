@@ -6553,7 +6553,7 @@ function esc(s) { return H.esc(s); }
 var S = {
   tab: 'unit',
   term: 1, unit: null, topics: {},        // 単元プリント
-  n: 10, lv: 'F', sheets: 1, diff: true,  // 共通
+  n: 'one', lv: 'F', sheets: 1, diff: true,  // 共通（n：問題数。'one' は「1枚ぴったり」）
   mterm: 1, munits: {},                    // まとめ
   rcode: '', rwrong: {}, rtimes: 2,        // リベンジ
   qr: true,                                // プリントに QR をつける
@@ -6564,10 +6564,12 @@ var S = {
 /* 先生がえらんだ設定を、このブラウザに覚えておく（つぎに開いたときもそのまま） */
 var SAVE_KEYS = ['n', 'lv', 'sheets', 'diff', 'qr'];
 function loadSettings() {
-  try { var o = JSON.parse(localStorage.getItem('sansuPrint') || '{}'); SAVE_KEYS.forEach(function (k) { if (o[k] != null) S[k] = o[k]; }); } catch (e) {}
+  try { var o = JSON.parse(localStorage.getItem('sansuPrint') || '{}'); SAVE_KEYS.forEach(function (k) { if (o[k] != null) S[k] = o[k]; });
+    if (!o.v && S.n === 10) S.n = 'one';   /* 前の「最初の設定」の10問のままの人は、「1枚ぴったり」に */
+  } catch (e) {}
 }
 function saveSettings() {
-  try { var o = {}; SAVE_KEYS.forEach(function (k) { o[k] = S[k]; }); localStorage.setItem('sansuPrint', JSON.stringify(o)); } catch (e) {}
+  try { var o = { v: 2 }; SAVE_KEYS.forEach(function (k) { o[k] = S[k]; }); localStorage.setItem('sansuPrint', JSON.stringify(o)); } catch (e) {}
 }
 loadSettings();
 SHEET.qr = function (code) { return S.qr && APPURL ? QR.svg(APPURL + '?p=' + encodeURIComponent(code), { ecl: 'L', margin: 1 }) : ''; };
@@ -6594,9 +6596,9 @@ function lvChips() {
   }).join('') + '</div><div class="note">基本だけ＝教科書の例題レベル／ふつう＝基本7：少し考える3／チャレンジあり＝基本6：ふつう3：チャレンジ1。やさしい問題から順にならびます。</div>';
 }
 function nChips(list) {
-  return '<div class="lab">問題数</div><div class="chips" id="nn">' + list.map(function (n) {
-    return '<button data-v="' + n + '" class="' + (S.n === n ? 'on' : '') + '">' + n + '問</button>';
-  }).join('') + '</div>';
+  return '<div class="lab">問題数</div><div class="chips" id="nn">' + ['one'].concat(list).map(function (n) {
+    return '<button data-v="' + n + '" class="' + (S.n === n ? 'on' : '') + '">' + (n === 'one' ? '1枚ぴったり' : n + '問') + '</button>';
+  }).join('') + '</div><div class="note">' + (S.n === 'one' ? '問題プリントが A4 の表1枚におさまる数だけ出します（多くて' + ONEMAX + '問）。' : '図や文章題が多い単元は、2枚以上になることがあります。') + '</div>';
 }
 function sheetsInput() {
   return '<div class="lab">枚数</div><div class="row"><input type="number" id="sheets" min="1" max="40" value="' + S.sheets + '"> 枚</div>' +
@@ -6674,7 +6676,7 @@ function bindForm() {
   function chips(id, key, num, after) {
     var el = $(id); if (!el) return;
     el.querySelectorAll('button').forEach(function (b) {
-      b.onclick = function () { S[key] = num ? +b.dataset.v : b.dataset.v; if (after) after(); saveSettings(); $('form').innerHTML = formHtml(); bindForm(); };
+      b.onclick = function () { S[key] = num && b.dataset.v !== 'one' ? +b.dataset.v : b.dataset.v; if (after) after(); saveSettings(); $('form').innerHTML = formHtml(); bindForm(); };
     });
   }
   chips('term', 'term', true, function () { S.unit = null; S.topics = {}; });
@@ -6708,9 +6710,52 @@ function copy(s) {
   ta.remove();
 }
 
+/* ----- 1枚ぴったり：問題プリントが A4 の表1枚に入る問題数で作る -----
+   10問からはじめて、数をかえて何回か作ってみる。1枚に入らなければ1問へらす。
+   2枚目からは、点数がそろうように、1枚目と同じ問題数で入るものをさがす。
+   ONEZ … これより小さな文字にしないと入らないときは「入らない」とみなす
+          （印刷のときの 80% まで少しよゆうをのこし、文字の形の読みこみのちがいで2枚にならないように） */
+var ONEMAX = 10, ONEMIN = 3, ONEZ = 0.84;
+function fitsOne(b) {
+  var pa = $('printArea');
+  pa.innerHTML = SHEET.html(b, false);
+  pa.style.cssText = 'display:block;position:absolute;left:-10000px;top:0;';
+  var f = fitSheets(pa);
+  pa.style.cssText = ''; pa.innerHTML = '';
+  return f.pages === 1 && f.z >= ONEZ;
+}
+function oneBook(base, n, seed, tries) {     /* n 問で1枚に入るプリントをさがす。なければ null */
+  for (var k = 0; k < tries; k++) {
+    var sp = JSON.parse(JSON.stringify(base));
+    sp.n = n; sp.seed = k ? newSeed() : seed;
+    if (sp.sel.length > n) {                 /* 単元の数のほうが多いまとめ：どの単元も出るチャンスがあるように、くじで決める */
+      sp.sel = makeRng(sp.seed).shuffle(sp.sel).slice(0, n).sort(function (a, b) { return a.u - b.u; });
+    }
+    var b = PRINT.build(sp);
+    if (n <= ONEMIN || fitsOne(b)) return b;
+  }
+  return null;
+}
+function makeOnes(base, count) {
+  var out = [], n = ONEMAX, seed = newSeed(), b = null, used = {};
+  while (!(b = oneBook(base, n, seed, 8))) n--;
+  for (var i = 0; i < count; i++) {
+    if (i && S.diff) {
+      b = null;
+      for (var m = n; !b; m--) b = oneBook(base, m, newSeed(), 20);
+      for (var t = 0; used[b.code] && t < 5; t++) b = oneBook(base, b.spec.n, newSeed(), 20) || b;
+    }
+    used[b.code] = 1;
+    out.push(b);
+  }
+  S.oneBase = base;
+  return out;
+}
 function makeBooks(baseSpec) {
   var seed = newSeed();
-  S.books = [];
+  S.books = []; S.oneBase = null;
+  if (baseSpec.n === 'one') S.books = makeOnes(baseSpec, S.sheets);
+  else
   for (var i = 0; i < S.sheets; i++) {
     var sp = JSON.parse(JSON.stringify(baseSpec));
     sp.seed = S.diff ? seed + i : seed;
@@ -6737,7 +6782,7 @@ function makeRevenge() {
   var nos = Object.keys(S.rwrong).filter(function (k) { return S.rwrong[k]; }).map(Number).sort(function (a, b) { return a - b; });
   if (!nos.length) { toast('まちがえた問題の番号をえらんでください'); return; }
   var seed = newSeed();
-  S.books = [];
+  S.books = []; S.oneBase = null;
   for (var i = 0; i < S.sheets; i++) S.books.push(PRINT.revenge(S.rcode, nos, S.rtimes, S.diff ? seed + i : seed));
   S.show = 'q';
   renderView();
@@ -6745,12 +6790,16 @@ function makeRevenge() {
 function remakeSame() {
   var sp = PRINT.decode(S.rcode);
   if (!sp) return;
-  S.books = [PRINT.build(sp)];
+  S.books = [PRINT.build(sp)]; S.oneBase = null;
   if (sp.rv) toast('リベンジプリントは、元のプリント番号から作り直してください');
   S.show = 'q';
   renderView();
 }
 
+function nText(bs) {
+  var ns = bs.map(function (b) { return b.probs.length; }), lo = Math.min.apply(null, ns), hi = Math.max.apply(null, ns);
+  return lo === hi ? lo : lo + '〜' + hi;
+}
 function renderView() {
   var bar = $('bar'), view = $('view');
   if (!S.books.length) {
@@ -6759,7 +6808,7 @@ function renderView() {
     return;
   }
   var b0 = S.books[0];
-  var ttl = SHEET.title(b0) + '　' + b0.probs.length + '問 × ' + S.books.length + '枚';
+  var ttl = SHEET.title(b0) + '　' + nText(S.books) + '問 × ' + S.books.length + '枚';
   bar.innerHTML = '<div class="ttl">' + esc(ttl) + '<small>プリント番号 ' + esc(b0.code) + (S.books.length > 1 ? ' ほか' : '') + '</small></div>' +
     '<div class="seg"><button data-s="q" class="' + (S.show === 'q' ? 'on' : '') + '">問題</button><button data-s="a" class="' + (S.show === 'a' ? 'on' : '') + '">答え</button></div>' +
     '<button id="again">作り直す</button>' +
@@ -6768,7 +6817,8 @@ function renderView() {
   bar.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { doPrint(b.dataset.p); }; });
   $('again').onclick = function () {
     var seed = newSeed();
-    S.books = S.books.map(function (b, i) {
+    if (S.oneBase) S.books = makeOnes(S.oneBase, S.books.length);
+    else S.books = S.books.map(function (b, i) {
       var sp = JSON.parse(JSON.stringify(b.spec)); sp.seed = S.diff ? seed + i : seed;
       var nb = PRINT.build(sp); if (b.from) nb.from = b.from; return nb;
     });

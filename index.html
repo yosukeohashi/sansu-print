@@ -300,7 +300,7 @@ const LV={K:"基本だけ",F:"ふつう",C:"チャレンジあり"};
 const mo=new Date().getMonth()+1, TERM=mo>=4&&mo<=8?1:mo>=9?2:3;
 let G=+(localStorage.getItem("sansuGrade")||0)||1;
 let set={};try{set=JSON.parse(localStorage.getItem("sansuPrint")||"{}")}catch(e){}
-document.getElementById("setnote").innerHTML="「すぐ印刷」の設定：<b>"+(set.n||10)+"問・"+(LV[set.lv]||"ふつう")+"・"+(set.sheets||1)+"枚</b>"+((set.qr??true)?"・QRつき":"")+"（学年のページでかえると、ここにも反映されます）";
+document.getElementById("setnote").innerHTML="「すぐ印刷」の設定：<b>"+(!set.n||set.n==="one"||(!set.v&&set.n===10)?"1枚ぴったり":set.n+"問")+"・"+(LV[set.lv]||"ふつう")+"・"+(set.sheets||1)+"枚</b>"+((set.qr??true)?"・QRつき":"")+"（学年のページでかえると、ここにも反映されます）";
 document.getElementById("nowh").textContent=`今月のおすすめ（${TERM}学期の単元）`;
 const card=(g,u)=>`<article class="card" style="--c:${GC(g)}" id="g${g}u${u.no}"><div class="t"><span>${g}年 ・ ${u.t}学期</span><span>${u.p.length}テーマ</span></div><h3>${esc(u.n)}</h3><details><summary>小テーマを見る</summary><ol>${u.p.map(p=>`<li>${esc(p)}</li>`).join("")}</ol></details><div class="acts"><a class="go" href="${g}.html?u=${u.no}&go=print">すぐ印刷</a><a class="ed" href="${g}.html?u=${u.no}">えらんで作る</a></div></article>`;
 function tabs(id,on){
