@@ -153,6 +153,8 @@ table.dv tr.dd td.ad { color: #c0392b; }
 /* 1年の問題プリントは、文字を大きく（本文 約13pt） */
 .sheet.g1:not(.ans) .pb .bd { font-size: 17px; }
 .sheet.g1:not(.ans) .pb .ar .f b, .sheet.g1:not(.ans) .pb .arow > b, .sheet.g1:not(.ans) .pb .arow em, .sheet.g1:not(.ans) .pb table:not(.hs) { font-size: 15px; }
+/* 1年は分かち書きなので、ことばの間の空き（と「、」「。」のあと）だけで行を変える */
+.sheet.g1 .pb .bd { word-break: keep-all; }
 
 /* 印刷 */
 @media print {
@@ -956,6 +958,10 @@ var SHEET = (function () {
     return f && w ? '<div class="sp hsp" style="--r:' + Math.max(0, w - f) + '"></div>' : '';
   }
   /* 「□ cm □ mm」のように、わくとたんいの間で行が分かれないようにひとまとめにする */
+  /* 1年：「□に」「×を」「赤（○）」の記号とことばの間で行が分かれないように、見えない「つなぎ」（U+2060）を入れる */
+  function joinMark(q) {
+    return GRADE > 1 ? q : q.replace(/([□○◯×△])(?=[ぁ-ん])/g, '$1\u2060').replace(/([ぁ-んァ-ヶ一-龠])（/g, '$1\u2060（');
+  }
   function keepUnit(q) {
     return q.replace(/(?:<span class="bx" style="[^"]*"><\/span>\s*(?:[a-zA-Z]+[²³]?|[%％°])(?![a-zA-Z])\s*)+/g, function (m) { return '<span class="nb">' + m.replace(/\s+$/, '') + '</span> '; });
   }
@@ -972,7 +978,7 @@ var SHEET = (function () {
     /* wt … 表や横長の図があるので自動で横いっぱいにしたもの。印刷のとき、図や表が半分のはばに入れば半分にもどす */
     var h = '<div class="pb ' + size + (wide ? ' w' : '') + (wide && !p.wide ? ' wt' : '') + '"><div class="no">' + (i + 1) + '</div><div class="bd">';
     var qf = ans ? p : sizeBoxes(p);
-    h += '<p class="q">' + (ans ? lines(qf.q) : keepUnit(lines(qf.q))) + '</p>';
+    h += '<p class="q">' + joinMark(ans ? lines(qf.q) : keepUnit(lines(qf.q))) + '</p>';
     var sameFig = ans && !p.choices && vbox(p.fig) && (vbox(p.fig) === vbox(p.work) || vbox(p.fig) === vbox(p.a));
     if (p.fig && !sameFig) h += '<div class="fg">' + qf.fig + '</div>';
     if (p.choices) {
