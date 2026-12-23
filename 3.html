@@ -190,6 +190,11 @@ table.dv tr.dd td.ad { color: #c0392b; }
 .sheet.ans.tight .pb .fg svg, .sheet.ans.tight .pb .wk svg, .sheet.ans.tight .pb .a svg { max-height: var(--fh, 125px); width: auto; }
 .sheet.ans.tight .pb .fg { margin: 2px 0 0; }
 .sheet.ans.tight .pb .fg svg:only-child { display: block; }
+/* それでも入らない文章題の答え：筆算を式・答えの右に置く */
+.sheet.ans.xt.tight .pb .bd:has(> .ar + .wk table.hs) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-content: start; }
+.sheet.ans.xt.tight .pb .bd:has(> .ar + .wk table.hs) > * { grid-column: 1 / -1; }
+.sheet.ans.xt.tight .pb .bd > .ar:has(+ .wk table.hs) { grid-column: 1; margin-top: 0; align-self: start; }
+.sheet.ans.xt.tight .pb .bd > .ar + .wk:has(table.hs) { grid-column: 2; margin-top: 0; }
 .sheet.ans.xt.tight table.hs { font-size: 14px; }
 .sheet.ans.xt.tight table.hs td { width: 18px; height: 18px; line-height: 18px; }
 .sheet.ans.xt.tight table.hs td.dt::after { bottom: 3px; }
@@ -210,6 +215,7 @@ table.dv tr.dd td.ad { color: #c0392b; }
 .mi table.hs { font-size: 13px; } .mi table.hs td { width: 16px; height: 18px; line-height: 18px; }
 
 /* 印刷 */
+.sheet, .sheet *, .sheet *::before, .sheet *::after, .sheet::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }   /* 番号の黒い丸などは「背景を印刷」がオフでも出す */
 @media print {
   @page { size: A4 portrait; margin: 8mm 10mm; }
   body { background: #fff !important; }
@@ -217,6 +223,8 @@ table.dv tr.dd td.ad { color: #c0392b; }
   .sheet { margin: 0; page-break-after: always; break-after: page; box-shadow: none !important; }
   .msheet { margin: 0; padding: 0; box-shadow: none !important; }
   .sheet:last-child { page-break-after: auto; break-after: auto; }
+  /* 1枚に入れたプリントの中では、ページを分けない */
+  .sheet.p1 { break-inside: avoid; page-break-inside: avoid; padding-bottom: 2mm; min-height: calc(var(--mh) - 5mm) !important; }   /* 下の余白を5mmへらす（プリンターのちがいで、次の紙へこぼれないように） */
 }
 </style>
 
@@ -1379,7 +1387,8 @@ var SHEET = (function () {
     var h = '<div class="pb ' + size + (wide ? ' w' : '') + (wide && !p.wide && !(dw && dw[0] > 74) ? ' wt' : '') + '"><div class="no">' + (i + 1) + '</div><div class="bd">';
     var qf = ans ? p : sizeBoxes(p);
     h += '<p class="q' + (spaced(p.q) ? ' ka' : '') + '">' + tie(joinMark(ans ? lines(qf.q) : keepUnit(lines(qf.q)))) + '</p>';
-    var sameFig = ans && !p.choices && vbox(p.fig) && (vbox(p.fig) === vbox(p.work) || vbox(p.fig) === vbox(p.a));
+    var sameFig = ans && !p.choices && vbox(p.fig) && (vbox(p.fig) === vbox(p.work) || vbox(p.fig) === vbox(p.a) ||
+      (!(p.inputs && p.inputs.length) && /<svg/.test((p.work || '') + p.a)));   /* 図にかき入れる問題は、かき入れた図（work）だけのせる */
     if (p.fig && !sameFig) h += '<div class="fg">' + qf.fig + '</div>';
     if (p.choices) {
       h += '<div class="ch">' + p.choices.map(function (c, k) { return '<span data-k="' + sign(p, k) + '"' + (ans && k === p.answer ? ' class="ok"' : '') + '>' + c + '</span>'; }).join('') + '</div>';
@@ -7229,9 +7238,13 @@ function fitsOne(b) {
   var pa = $('printArea');
   pa.innerHTML = SHEET.html(b, false);
   pa.style.cssText = 'display:block;position:absolute;left:-10000px;top:0;';
-  var f = fitSheets(pa);
+  var f = fitSheets(pa), ok = f.pages === 1 && f.z >= ONEZ;
+  if (ok) {                    /* 答えのプリントも1枚に入るか確かめる */
+    pa.innerHTML = SHEET.html(b, true);
+    ok = fitSheets(pa).pages === 1;
+  }
   pa.style.cssText = ''; pa.innerHTML = '';
-  return f.pages === 1 && f.z >= ONEZ;
+  return ok;
 }
 function oneBook(base, n, seed, tries) {     /* n 問で1枚に入るプリントをさがす。なければ null */
   for (var k = 0; k < tries; k++) {
@@ -7357,7 +7370,7 @@ function renderView(again) {
      はばが広がると行が短くなるので、縮める量も少なくてすむ。
    ・読みやすさのため 80% より小さくはしない。それでも1ページに入らないときは、
      問題の行ごとにページを分け、いちばん少ないページ数で、いちばん大きな文字になる倍率をえらぶ。 */
-var A4H = 279 * 96 / 25.4, ZMIN = 0.8, SHW = 190, CONTH = 34;   /* CONTH … 2まい目からの見出しの高さ（style.html の .cont） */
+var A4H = 275 * 96 / 25.4, ZMIN = 0.8, SHW = 190, CONTH = 34;   /* CONTH … 2まい目からの見出しの高さ（style.html の .cont） */
 function sheetRows(sh) {          /* 問題の「行」（2列の横ならび）ごとの上と下。プリントの上からの位置 */
   var rows = [];
   sh.querySelectorAll('.probs > .pb').forEach(function (pb) {
@@ -7436,6 +7449,8 @@ function fitSheets(root) {
       sh.style.width = SHW / best.z + 'mm'; sh.style.zoom = best.z; sh.style.setProperty('--z', best.z);
     }
     sh.style.minHeight = best.pages === 1 ? (A4H - 6) / best.z + 'px' : '0';
+    sh.style.setProperty('--mh', sh.style.minHeight);
+    sh.classList.toggle('p1', best.pages === 1);
     brk.forEach(function (el, k) {      /* 2まい目からの上に、単元名・番号・名前・ページ */
       var d = document.createElement('div'), an = sh.classList.contains('ans');
       d.className = 'cont';
