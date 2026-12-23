@@ -1016,7 +1016,7 @@ var H = (function () {
     for (j = 0; j <= nst; j++) {
       var v = o.min + j * o.step, q = v / (o.step * ev), lab = o.keep ? !!o.keep(+v.toFixed(6)) : Math.abs(q - Math.round(q)) < 1e-6;
       b += line(r2(L), Y(v), Rr, Y(v), { c: lab ? '#8f99a3' : '#c6ced5', w: lab ? 1.1 : 0.8 });
-      if (lab) b += text(r2(L - 6), r2(Y(v) + vz * 0.36), vals[j], { size: r2(vz), anchor: 'end' });
+      if (lab) b += text(r2(L - (o.wave ? 10 : 6)), r2(Y(v) + vz * 0.36), vals[j], { size: r2(vz), anchor: 'end' });
     }
     function series(vs, k) {
       var s = '', c = k ? C.red : col(o.color || C.blue);
@@ -2048,13 +2048,16 @@ var QR = (function () {
     // 印刷で文字が 13px より小さくならない大きさ（はば 312・高さ 188）でかく
     var W = 312, Hh = 188, ph = Hh - 34 - (o.labels === DAYL ? 38 : 24);
     function gap() { return ph / Math.round((max - min) / st); }
-    if (o.wave) while (min >= st && (lo - min) / st * gap() < 19) min -= st;   // いちばん低い点が 波線に かさならないように
-    // 数字を書く めもり：keep（5・10・50 ごとなど）があれば それだけ。波線のすぐ上は 波線に かさなるので 書かない
+    // 数字を書く めもり：keep（5・10・50 ごとなど）があれば それだけ。なければ 1・2・5・10 めもりおき
     function kp(x) {
-      if (o.wave && (x - min) / st * gap() < 21) return false;
       if (o.keep) return o.keep(x);
-      var ev = [1, 2, 5, 10].filter(function (k) { return gap() * k >= 19; })[0] || 10, q = x / (st * ev);
+      var ev = [1, 2, 5, 10].filter(function (k) { return gap() * k >= (o.wave ? 21 : 19); })[0] || 10, q = x / (st * ev);
       return Math.abs(q - Math.round(q)) < 1e-6;
+    }
+    // 波線のとき：いちばん下の めもりにも 数字が つくように、区切りのよい数まで 下げる（いちばん低い点は 波線に かさねない）
+    if (o.wave) {
+      while (min > 0 && ((lo - min) / st * gap() < 19 || !kp(min))) min = Math.max(0, +(min - st).toFixed(6));
+      if (min <= 0) { min = 0; o = ext(ext({}, o), { wave: false }); }
     }
     function kept() { var c = 0; for (var k = 0; k <= Math.round((max - min) / st); k++) if (kp(+(min + k * st).toFixed(6))) c++; return c; }
     while (kept() < 2) max += st;   // 書く めもりが 2つより 少ないときは 上に めもりを たす
