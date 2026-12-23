@@ -381,6 +381,266 @@ button,a{transition:background-color .18s,box-shadow .18s,transform .18s}
 
 <script>var GRADE = 3;</script>
 <script>
+/* 絵の部品（動物・子ども・くだもの）。
+   動物は中心(0,0)・およそ ±50 の箱。ART.put(絵, x, y, 大きさ) で置く。 */
+(function (root) {
+  var INK = '#2e2a28';
+  function st(w) { return ' stroke="' + INK + '" stroke-width="' + (w || 3.4) + '" stroke-linecap="round" stroke-linejoin="round"'; }
+  function p(d, f, w) { return '<path d="' + d + '" fill="' + (f || 'none') + '"' + st(w) + '/>'; }
+  function n(d, f) { return '<path d="' + d + '" fill="' + f + '"/>'; }
+  function e(x, y, rx, ry, f, r, w) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + f + '"' + (r ? ' transform="rotate(' + r + ' ' + x + ' ' + y + ')"' : '') + st(w) + '/>'; }
+  function o(x, y, rx, ry, f, r) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + f + '"' + (r ? ' transform="rotate(' + r + ' ' + x + ' ' + y + ')"' : '') + '/>'; }
+  function mir(s) { return s + '<g transform="scale(-1 1)">' + s + '</g>'; }
+  function eyes(dx, y, k) { k = k || 1; return o(-dx, y, 3.7 * k, 4.9 * k, INK) + o(dx, y, 3.7 * k, 4.9 * k, INK) + o(-dx + 1.3, y - 1.8, 1.4 * k, 1.5 * k, '#fff') + o(dx + 1.3, y - 1.8, 1.4 * k, 1.5 * k, '#fff'); }
+  function cheeks(dx, y, c) { return o(-dx, y, 5.4, 3.6, c || '#f6a5a0') + o(dx, y, 5.4, 3.6, c || '#f6a5a0'); }
+  function nose(y, w, c) { w = w || 4.6; return n('M' + (-w) + ' ' + y + ' Q0 ' + (y - 3) + ' ' + w + ' ' + y + ' Q' + (w * 0.6) + ' ' + (y + 5) + ' 0 ' + (y + 5.6) + ' Q' + (-w * 0.6) + ' ' + (y + 5) + ' ' + (-w) + ' ' + y + 'Z', c || INK); }
+  function wmouth(y, w) { w = w || 8; return p('M' + (-w) + ' ' + y + ' Q' + (-w / 2) + ' ' + (y + 6) + ' 0 ' + y + ' Q' + (w / 2) + ' ' + (y + 6) + ' ' + w + ' ' + y, 'none', 2.5); }
+  var HEAD = 'M0 -28 C24 -28 38 -13 38 8 C38 31 21 41 0 41 C-21 41 -38 31 -38 8 C-38 -13 -24 -28 0 -28Z';
+
+  var A = {
+    'いぬ': function () {
+      return p(HEAD, '#fffaf2') + n('M4 -26 C24 -27 36 -13 36.4 6 C30 14 18 14 12 6 C7 -2 4 -12 4 -26Z', '#e2b27c') + p(HEAD) +
+        mir(p('M22 -25 C36 -32 47 -18 47 0 C47 15 42 24 36 23 C29 22 31 4 22 -25Z', '#b67c48')) +
+        eyes(14, 4) + p('M-5 26 Q-5 37 0 37 Q5 37 5 26Z', '#f28b8b', 2.2) + nose(14, 6.4) + p('M0 20 L0 23', 'none', 2.4) + wmouth(23, 11);
+    },
+    'ねこ': function () {
+      return mir(p('M12 -25 L33 -46 C38 -34 39 -20 36 -4Z', '#b9bec6') + n('M21 -24 L31 -36 C33 -29 34 -22 32 -14Z', '#f5b8b4')) + p(HEAD, '#b9bec6') +
+        o(0, 24, 17, 12, '#fff') + p('M0 -27 L0 -14 M-10 -25 L-8 -15 M10 -25 L8 -15', 'none', 3.6) + eyes(15, 5) + nose(14, 4, '#e98079') + wmouth(20, 8) +
+        mir(p('M25 17 L43 13 M25 23 L43 25', 'none', 2)) + p(HEAD);
+    },
+    'うさぎ': function () {
+      return mir(p('M4 -8 C-1 -30 4 -50 12 -50 C22 -50 24 -28 19 -4Z', '#fff') + n('M9 -12 C6 -30 9 -43 12.5 -43 C17 -43 18 -26 15 -10Z', '#f7b9bd')) +
+        p('M0 -14 C22 -14 34 0 34 17 C34 35 19 44 0 44 C-19 44 -34 35 -34 17 C-34 0 -22 -14 0 -14Z', '#fff') + eyes(14, 12) + cheeks(22, 23) + nose(20, 3.8, '#e98079') + wmouth(26, 6) + p('M-3.6 30 h7.2 v6 h-7.2z M0 30 v6', '#fff', 1.6);
+    },
+    'くま': function () {
+      return mir(e(27, -25, 13, 13, '#9a6b45') + o(27, -24, 6.6, 6.6, '#d9ac83')) + p(HEAD, '#9a6b45') + e(0, 22, 17.5, 14, '#f0d9bd', 0, 2.6) + eyes(16, 2) + nose(13, 6.2) + p('M0 19 L0 23', 'none', 2.4) + wmouth(23, 8);
+    },
+    'ぶた': function () {
+      return p(HEAD, '#f9c0c8') + mir(p('M13 -27 C22 -42 36 -41 40 -36 C40 -24 37 -15 31 -9 C24 -13 18 -19 13 -27Z', '#ef97a6')) + eyes(17, 1) + e(0, 17, 15.5, 11, '#ef97a6', 0, 2.8) + o(-5.4, 17, 2.7, 4.2, INK) + o(5.4, 17, 2.7, 4.2, INK) + p('M-8 32 Q0 38 8 32', 'none', 2.6);
+    },
+    'さる': function () {
+      return mir(e(40, 5, 10.5, 12.5, '#f7d3ae') + o(40.5, 5, 5, 6.6, '#e9a987')) + p(HEAD, '#8a5a3b') + p('M-6 -27 Q-3 -38 5 -40 Q3 -33 8 -27', '#8a5a3b') +
+        p('M0 -9 C7 -18 28 -15 28 2 C28 9 25 12 25 18 C25 31 13 36 0 36 C-13 36 -25 31 -25 18 C-25 12 -28 9 -28 2 C-28 -15 -7 -18 0 -9Z', '#f7d3ae', 2.6) + eyes(12, 2) + cheeks(18, 15) + o(-2.6, 12, 1.5, 1.9, INK) + o(2.6, 12, 1.5, 1.9, INK) + p('M-11 20 Q0 31 11 20', 'none', 2.8);
+    },
+    'ぱんだ': function () {
+      return mir(e(28, -25, 12.5, 12.5, '#34302e')) + p(HEAD, '#fff') + mir(o(16, 5, 9.2, 12.4, '#34302e', -28)) + o(-14.4, 4.4, 4, 4.8, '#fff') + o(14.4, 4.4, 4, 4.8, '#fff') + o(-14, 5, 2.7, 3.4, INK) + o(14, 5, 2.7, 3.4, INK) + nose(18, 5) + wmouth(26, 7);
+    },
+    'ひよこ': function () {
+      return p('M-14 40 L-14 47 M-20 48 L-14 46 L-8 48 M14 40 L14 47 M8 48 L14 46 L20 48', 'none', 3) + p('M-2 -32 C-9 -40 -8 -46 -3 -45 C-1 -49 5 -48 4 -43 C10 -43 8 -36 3 -32', '#ffd94a') +
+        mir(p('M33 6 C46 6 48 20 43 28 C37 28 33 24 31 18Z', '#ffc928')) + p('M0 -34 C23 -34 38 -16 38 7 C38 30 22 42 0 42 C-22 42 -38 30 -38 7 C-38 -16 -23 -34 0 -34Z', '#ffe169') + eyes(15, -3) + cheeks(24, 9, '#f8b26a') +
+        p('M-9 7 Q0 -1 9 7 Q0 12 -9 7Z', '#f58a1f', 2.4) + p('M-7 8.4 Q0 19 7 8.4', '#f58a1f', 2.4);
+    },
+    'かえる': function () {
+      return mir(e(19, -23, 13, 13, '#8ecb57') + o(19, -23, 7.4, 7.4, '#fff') + o(18.4, -22, 4.2, 4.9, INK) + o(19.8, -24, 1.5, 1.6, '#fff')) +
+        p('M0 -17 C25 -17 44 -4 44 14 C44 32 24 41 0 41 C-24 41 -44 32 -44 14 C-44 -4 -25 -17 0 -17Z', '#8ecb57') + n('M-30 27 C-18 34 18 34 30 27 C24 36 12 39 0 39 C-12 39 -24 36 -30 27Z', '#d3ecb0') + cheeks(31, 11, '#f2a65e') + o(-3.4, 2, 1.5, 1.8, INK) + o(3.4, 2, 1.5, 1.8, INK) + p('M-27 12 C-16 27 16 27 27 12', 'none', 3);
+    },
+    'きつね': function () {
+      return mir(p('M9 -22 L30 -48 C39 -33 41 -18 37 -1Z', '#ee8f3b') + n('M24.5 -41.5 L30 -46.5 C35 -38 37.4 -31 38 -24Z', '#4b3226') + n('M20 -21 L29 -33 C32 -26 33 -19 32 -12Z', '#fbe3c6')) +
+        p('M0 -25 C22 -25 40 -13 41 4 C36 20 17 42 0 42 C-17 42 -36 20 -41 4 C-40 -13 -22 -25 0 -25Z', '#ee8f3b') + n('M-39.4 5 C-26 4 -10 9 0 25 C10 9 26 4 39.4 5 C34 20 17 40 0 40 C-17 40 -34 20 -39.4 5Z', '#fff') +
+        p('M0 -25 C22 -25 40 -13 41 4 C36 20 17 42 0 42 C-17 42 -36 20 -41 4 C-40 -13 -22 -25 0 -25Z') + eyes(16, 3) + nose(28, 5.6);
+    },
+    'りす': function () {
+      return p('M20 40 C44 44 52 22 46 2 C42 -14 26 -20 20 -8 C16 2 28 4 28 14 C28 26 20 28 14 32Z', '#a8653a') + p('M33 32 C41 26 41 8 34 -2', 'none', 2.4) + '<g transform="translate(-9 0)">' + mir(p('M11 -21 C12 -36 20 -42 24 -42 C29 -34 29 -22 25 -12Z', '#c98650')) +
+        p('M0 -25 C19 -25 30 -12 32 4 C36 11 35 21 29 28 C21 38 10 41 0 41 C-10 41 -21 38 -29 28 C-35 21 -36 11 -32 4 C-30 -12 -19 -25 0 -25Z', '#c98650') + n('M-28 9 C-20 4 -8 7 0 14 C8 7 20 4 28 9 C34 16 30 26 23 31 C15 38 -15 38 -23 31 C-30 26 -34 16 -28 9Z', '#fbe6cb') + p('M0 -24 L0 -9 M-8 -22.6 L-7 -11 M8 -22.6 L7 -11', 'none', 3) + eyes(13, 1) + nose(12, 3.8) + wmouth(19, 6) + p('M-3.6 22.6 h7.2 v6.4 h-7.2z M0 23 v6', '#fff', 1.6) + '</g>';
+    },
+    'ぞう': function () {
+      return mir(p('M20 -20 C38 -36 52 -20 49 4 C47 22 34 30 24 20Z', '#a9b8c6') + n('M27 -14 C38 -24 44 -14 43 2 C41 14 34 19 28 13Z', '#f2c3c3')) +
+        p('M0 -32 C19 -32 29 -19 29 -1 C29 13 22 20 13 23 C12 31 14 34 19 34 C24 34 26 31 27 28 L35 31 C34 41 27 47 17 47 C5 47 -4 40 -5 25 C-20 25 -29 15 -29 -1 C-29 -19 -19 -32 0 -32Z', '#bccad6') + eyes(15, -4) + p('M-3 10 Q3 12 9 10 M-4 17 Q3 19.6 11 17 M-3 25 Q4 28 11.4 25', 'none', 2.2) + cheeks(21, 7);
+    },
+    'しか': function () {
+      return mir(p('M11 -22 C13 -34 22 -36 24 -49 M16 -33 C12 -38 12 -42 12 -46 M21 -39 C28 -39 32 -42 35 -46', 'none', 5.4) + p('M22 -11 C32 -20 46 -18 49 -11 C44 -1 32 3 24 1Z', '#c98e55') + n('M28 -9 C34 -14 42 -14 45 -10.4 C40 -4 33 -2.6 28 -3.6Z', '#f8d9bd')) +
+        p('M0 -25 C18 -25 28 -13 28 1 C28 12 22 18 20 27 C18 38 10 43 0 43 C-10 43 -18 38 -20 27 C-22 18 -28 12 -28 1 C-28 -13 -18 -25 0 -25Z', '#d9a066') + n('M-17.6 27 C-14 18 14 18 17.6 27 C16 37 9 41 0 41 C-9 41 -16 37 -17.6 27Z', '#fff3e2') + o(-6, -14, 2.6, 2.6, '#fff') + o(6, -14, 2.6, 2.6, '#fff') + o(0, -7, 2.6, 2.6, '#fff') + eyes(16, 4) + nose(25, 6) + wmouth(33, 6);
+    },
+    'とら': function () {
+      return mir(e(27, -24, 12.5, 12.5, '#f5a93b') + o(27, -23, 6.2, 6.2, '#fff')) + p(HEAD, '#f5a93b') + mir(o(9, 23, 12.4, 10.6, '#fff')) + p('M-7 -21 L7 -21 M-5 -13.6 L5 -13.6 M0 -27 L0 -9', 'none', 3.6) +
+        mir(n('M38 -4 L25 0 L37.6 3.6Z M38 9 L26 11.6 L36.8 16.6Z M33 24 L25 22.6 L28.6 30Z', INK)) + p(HEAD) + eyes(15, 2) + nose(14, 5.4, '#d9705f') + wmouth(22, 9) + p('M0 19 V22', 'none', 2.4);
+    },
+    'やぎ': function () {
+      return mir(p('M7 -22 C8 -37 17 -47 31 -47 C26 -40 21 -33 19 -19Z', '#c9b48e') + p('M12 -34 L19 -31 M15 -41 L22 -38', 'none', 2) + p('M23 -9 C34 -10 46 -2 48 9 C39 12 28 8 23 1Z', '#f3efe8') + n('M29 -4 C36 -3 42 2 44 6.6 C38 7.6 32 4.4 29 1Z', '#f2c3c3')) +
+        p('M-8 34 C-8 43 -3 47 0 50 C3 47 8 43 8 34Z', '#ddd6ca') + p('M0 -25 C18 -25 27 -14 27 0 C27 11 21 17 19 25 C17 35 9 39 0 39 C-9 39 -17 35 -19 25 C-21 17 -27 11 -27 0 C-27 -14 -18 -25 0 -25Z', '#fdfbf7') + p('M-8 -24 C-6 -15 -2 -14 0 -18 C2 -14 6 -15 8 -24', '#ddd6ca', 2.4) + eyes(15, 2) + p('M-6 22 L0 26 L6 22 M0 26 L0 29', 'none', 2.6) + p('M-8 31 Q0 35 8 31', 'none', 2.4);
+    }
+  };
+
+  /* 子ども：足もとのまん中が(0,0)、高さ およそ 78。「まえ」（左）を向く */
+  var K = {
+    'けん': { hair: 'short', hc: '#3a2c26', top: '#e2574c', pat: 'plain', bot: '#4a6fa5' },
+    'そら': { hair: 'spiky', hc: '#5a3d2b', top: '#6fb3e0', pat: 'stripe', bot: '#5b5b66' },
+    'はると': { hair: 'cap', hc: '#3a2c26', hat: '#f2b632', top: '#ffffff', pat: 'num', bot: '#3f7f5f' },
+    'そうた': { hair: 'curl', hc: '#4b3226', top: '#7cc08a', pat: 'pocket', bot: '#c79a5b' },
+    'みお': { hair: 'twin', hc: '#5a3d2b', top: '#f6a9b8', pat: 'dot', bot: '#7a5fa3', skirt: 1 },
+    'はるか': { hair: 'long', hc: '#3a2c26', top: '#fbd65c', pat: 'plain', bot: '#d9665b', skirt: 1 },
+    'りく': { hair: 'maru', hc: '#6d6460', top: '#ffffff', pat: 'stripeR', bot: '#3f5f94' },
+    'めい': { hair: 'pony', hc: '#4b3226', top: '#b9a3dc', pat: 'collar', bot: '#4a6fa5' },
+    'ゆうと': { hair: 'short', hc: '#6b4a32', top: '#4f8fc9', pat: 'num', bot: '#8a8f98' },
+    'ゆい': { hair: 'bob', hc: '#2f2521', top: '#f2a65e', pat: 'collar', bot: '#3f7f5f', skirt: 1 }
+  };
+  function kid(name) {
+    var c = K[name], sk = '#fbd9bd', back = '', front = '', b = '', W = 2;
+    if (c.hair === 'long') back = p('M-15 -58 C-18 -78 18 -80 18 -56 C18 -46 20 -38 18 -31 C8 -27 0 -30 -4 -34Z', c.hc, W);
+    if (c.hair === 'bob') back = p('M-17 -60 C-18 -78 19 -80 19 -57 C19 -50 21 -44 19 -40 C12 -38 6 -38 2 -40Z', c.hc, W);
+    if (c.hair === 'twin') back = p('M14 -62 C24 -68 29 -58 26 -44 C24 -38 20 -38 18 -43 C17 -50 18 -54 14 -58Z', c.hc, W) + p('M-13 -62 C-21 -67 -25 -58 -23 -47 C-21 -42 -18 -42 -17 -47 C-16 -53 -16 -56 -13 -58Z', c.hc, W);
+    if (c.hair === 'pony') back = p('M10 -70 C24 -80 32 -66 28 -50 C26 -42 22 -42 21 -48 C21 -57 19 -62 10 -62Z', c.hc, W);
+    b += p('M-6.4 -15 L-6.4 -4 M5.4 -15 L5.4 -4', 'none', 8) + '<path d="M-6.4 -15 L-6.4 -4 M5.4 -15 L5.4 -4" stroke="' + sk + '" stroke-width="4.4" fill="none"/>';
+    b += p('M-13 -0.6 C-13 -5 -9 -6 -3 -5.4 L-3 -0.6Z', '#fff', W) + p('M-1.4 -0.6 C-1.4 -5 3 -6 8.8 -5.4 L8.8 -0.6Z', '#fff', W);
+    b += c.skirt ? p('M-9 -23 L9 -23 L13 -11 Q0 -8 -13 -11Z', c.bot, W) : p('M-9.6 -23 L9.6 -23 L10.6 -11 L1.4 -11 L0 -15 L-1.6 -11 L-11 -11Z', c.bot, W);
+    b += p('M8 -37 C14 -34 16 -29 15.6 -22', 'none', 8) + '<path d="M8 -37 C14 -34 16 -29 15.6 -22" stroke="' + c.top + '" stroke-width="4.6" fill="none"/>' + e(15.4, -20.4, 2.8, 2.8, sk, 0, 1.7);
+    var T = 'M-7 -40 L7 -40 C10 -38 10.6 -30 10.6 -21 L-10.6 -21 C-10.6 -30 -10 -38 -7 -40Z';
+    /* もようは服の形に合わせてかく（clipPath を使うと、同じ絵がかくれた所にもあるときに切り抜きがきかなくなる） */
+    var s1 = 'M-9.2 -36 L9.2 -36 L10 -32.6 L-10 -32.6Z', s2 = 'M-10.3 -29.6 H10.3 L10.5 -26.2 H-10.5Z', s3 = 'M-10.5 -23.6 H10.5 V-21 H-10.5Z';
+    b += n(T, c.top) +
+      (c.pat === 'stripe' ? n(s1 + s2, '#fff') : c.pat === 'stripeR' ? n(s1 + s2 + s3, '#d9534f') :
+        c.pat === 'dot' ? o(-5, -34, 1.7, 1.7, '#fff') + o(3, -34, 1.7, 1.7, '#fff') + o(-1, -28.6, 1.7, 1.7, '#fff') + o(6.4, -28.6, 1.7, 1.7, '#fff') + o(-7.6, -27, 1.7, 1.7, '#fff') : '') + p(T, 'none', W) +
+      (c.pat === 'num' ? p('M-2.6 -33.6 L0.6 -35.4 L0.6 -26', 'none', 2.2) : c.pat === 'pocket' ? p('M-6 -33 h7 v5.6 h-7z', '#fff', 1.5) : c.pat === 'collar' ? p('M-6 -40 L-1 -34 L4 -40Z', '#fff', 1.5) : '');
+    b += p('M-8 -37 C-14 -34 -16 -29 -15.6 -22', 'none', 8) + '<path d="M-7.6 -36.8 C-13.6 -34 -16 -29 -15.6 -22" stroke="' + c.top + '" stroke-width="4.8" stroke-linecap="round" fill="none"/>' + e(-15.4, -20.4, 2.8, 2.8, sk, 0, 1.7);
+    var h = e(13.6, -54, 3.4, 4, sk, 0, W) + e(0, -56, 16, 16, sk, 0, W);
+    if (c.hair === 'maru') front = p('M-13 -65.4 C-8 -75.6 13 -76 16 -58 C16 -54 15 -52 14 -51 C12 -54 12 -58 9 -61 C2 -63 -7 -62 -13 -65.4Z', c.hc, W);
+    else if (c.hair === 'spiky') front = p('M-15.6 -58 L-17.6 -68 L-10.6 -67 L-9.6 -77 L-2 -71.6 L4 -79 L8 -71 L16 -73 L15 -65 L20 -60 L15 -52 C13 -55 13 -59 9 -62 L4 -58.6 L0 -63 L-5 -58.6 L-9 -63 L-12.6 -58Z', c.hc, W);
+    else if (c.hair === 'cap') front = p('M9 -60 C12 -58 13 -55 14 -50 C17 -53 17 -58 16 -61Z', c.hc, W) + p('M-15 -61 C-14 -78 14 -80 17 -61 C8 -64 -6 -64 -15 -61Z', c.hat, W) + p('M-13 -61.6 C-18 -62 -22.6 -60.4 -23.4 -57.4 C-18 -57 -9 -59 -3 -62.6Z', c.hat, W);
+    else if (c.hair === 'curl') front = p('M-14 -58 C-20 -62 -18 -69 -13 -69 C-13 -76 -5 -78 -2 -74 C2 -80 11 -78 11 -72 C18 -72 20 -65 17 -61 C20 -56 17 -51 14 -52 C14 -57 11 -60 7 -60 C3 -57 -1 -58 -3 -61 C-6 -57 -11 -57 -14 -58Z', c.hc, W);
+    else front = p('M-15.6 -54 C-18 -76 17 -80 17 -55 C17 -52 16 -51 14 -51 C13 -56 11 -60 7 -63 C2 -58 -5 -58 -9 -61 C-11 -58 -13 -56 -15.6 -54Z', c.hc, W);
+    if (c.hair === 'long') front += p('M8 -70 q3 -5 7 -4 q1 4 -2 7 z', '#e2574c', 1.4);
+    if (c.hair === 'twin') front += o(15.6, -60, 2.4, 2.4, '#e2574c') + o(-14.6, -61, 2.2, 2.2, '#e2574c');
+    if (c.hair === 'pony') front += o(13, -68, 2.6, 2.6, '#fbd65c');
+    var f = o(-9, -53.4, 1.7, 2.4, INK) + o(1, -53.4, 1.7, 2.4, INK) + o(-12, -48.4, 2.4, 1.6, '#f6a5a0') + o(5.6, -48.4, 2.6, 1.6, '#f6a5a0') + p('M-7 -47.4 Q-4.4 -44.6 -1.6 -47.4', 'none', 1.7);
+    return back + b + h + f + front;
+  }
+
+  var F = {
+    'りんご': function () { return p('M0 -24 C1 -34 4 -40 9 -45', 'none', 4.4) + p('M3 -34 C10 -46 24 -46 30 -40 C24 -30 12 -28 3 -34Z', '#6fae4c', 2.8) + p('M0 -23 C-10 -32 -40 -28 -40 6 C-40 28 -24 46 -10 44 C-4 43 4 43 10 44 C24 46 40 28 40 6 C40 -28 10 -32 0 -23Z', '#e2483d') + n('M-29 -8 C-26 -15 -20 -18 -15 -18 C-19 -12 -23 -6 -25 3 C-30 2 -31 -3 -29 -8Z', '#fff') + p('M-8 -21 Q0 -15 8 -21', 'none', 2.6); },
+    'みかん': function () { return p('M0 -29 C28 -30 45 -14 45 5 C45 27 24 39 0 39 C-24 39 -45 27 -45 5 C-45 -14 -28 -30 0 -29Z', '#f7992e') + p('M0 -28 C8 -44 24 -44 32 -38 C26 -28 12 -24 0 -28Z', '#5fa04a', 2.8) + p('M-7 -27 L0 -21 L7 -26 M0 -28 L0 -34', 'none', 2.8) + o(-20, -6, 2, 2, '#c96f10') + o(-28, 8, 2, 2, '#c96f10') + o(-12, 14, 2, 2, '#c96f10') + o(12, 24, 2, 2, '#c96f10') + o(26, 12, 2, 2, '#c96f10') + o(10, 2, 2, 2, '#c96f10') + n('M-34 -6 C-30 -14 -24 -18 -18 -19 C-22 -13 -27 -8 -30 -1Z', '#ffd6a3'); },
+    'いちご': function () { return p('M0 -22 C22 -34 42 -20 36 4 C31 24 12 42 0 45 C-12 42 -31 24 -36 4 C-42 -20 -22 -34 0 -22Z', '#e8485a') + [[-20, -6], [-4, -6], [14, -8], [26, -4], [-24, 8], [-10, 10], [6, 8], [20, 10], [-12, 24], [2, 24], [13, 24], [0, 36]].map(function (q) { return o(q[0], q[1], 1.9, 3, '#ffe9a8'); }).join('') + p('M0 -20 L-12 -13 L-14 -24 L-30 -24 L-18 -33 L-20 -42 L-5 -35 L0 -47 L5 -35 L20 -42 L18 -33 L30 -24 L14 -24 L12 -13Z', '#5fa04a', 2.8); },
+    'バナナ': function () { return p('M-30 -36 C-34 0 -14 32 30 34 C40 34 46 28 44 22 C20 20 -4 0 -14 -38 C-17 -44 -29 -44 -30 -36Z', '#ffdd55') + p('M-24 -34 C-24 -2 0 24 38 28', 'none', 2.4) + n('M-31 -34 L-30 -44 L-18 -45 L-13 -36 C-18 -39 -26 -38 -31 -34Z M38 21.6 L45 21 L46 28 L39 33Z', '#6b4a2b'); }
+  };
+
+  root.ART = { INK: INK, A: A, F: F, K: K, kid: kid, p: p, n: n, e: e, o: o, put: function (s, x, y, size) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + (size / 100).toFixed(4) + ')">' + s + '</g>'; } };
+})(typeof window !== 'undefined' ? window : globalThis);
+/* かぞえる絵（小さくても見分けられるように、輪郭は太め）。中心(0,0)・およそ ±46 の箱 */
+(function (root) {
+  var A = root.ART, p = A.p, n = A.n, e = A.e, o = A.o, INK = A.INK, W = 5;
+  function rot(s, a) { return '<g transform="rotate(' + a + ')">' + s + '</g>'; }
+  A.O = {
+    hana: function () { var s = ''; for (var i = 0; i < 5; i++) s += rot(p('M0 -4 C-22 -16 -21 -44 -6 -44 L0 -38 L6 -44 C21 -44 22 -16 0 -4Z', '#f9a8bd', W), i * 72); return s + e(0, 0, 10, 10, '#ffd94a', 0, 4); },
+    ringo: function () { return '<g transform="translate(0 2) scale(1.02)">' + p('M0 -22 C1 -32 4 -38 9 -44', 'none', 6) + p('M4 -33 C11 -46 24 -45 31 -39 C25 -29 13 -26 4 -33Z', '#6fae4c', 4) + p('M0 -23 C-10 -32 -40 -28 -40 6 C-40 28 -24 46 -10 44 C-4 43 4 43 10 44 C24 46 40 28 40 6 C40 -28 10 -32 0 -23Z', '#e6453c', W) + p('M-27 -8 C-24 -14 -20 -15 -17 -16', 'none', 6).replace('stroke="' + INK + '"', 'stroke="#fff"') + '</g>'; },
+    hoshi: function () { var d = []; for (var k = 0; k < 10; k++) { var a = k * Math.PI / 5, r = k % 2 ? 22 : 45; d.push((r * Math.sin(a)).toFixed(1) + ' ' + (3 - r * Math.cos(a)).toFixed(1)); } return p('M' + d.join(' L') + 'Z', '#ffd23f', W + 1); },
+    sankaku: function () { return p('M0 -40 L42 34 L-42 34Z', '#8cc6ef', W + 1); },
+    shikaku: function () { return p('M-37 -37 H37 V37 H-37Z', '#ffe38a', W); },
+    block: function () { return p('M-43 -43 H43 V43 H-43Z', '#a9d4f5', W) + n('M-34 -34 H-4 V-26 H-26 V-4 H-34Z', '#e4f3fd'); },
+    tori: function () { return '<g transform="translate(-2 2)">' + p('M34 -12 L48 -6 L33 0Z', '#f58a1f', 4) + p('M-24 8 L-46 -10 L-42 12 L-47 18 L-24 20Z', '#f2b632', W) + p('M18 -30 C32 -30 39 -18 37 -4 C35 22 14 36 -8 34 C-26 32 -34 20 -31 6 C-20 8 -8 2 -2 -12 C2 -24 9 -30 18 -30Z', '#ffe169', W) + p('M-14 10 C-6 26 10 22 14 6 C6 10 -4 10 -14 10Z', '#f2b632', 4) + o(20, -14, 4.4, 5.4, INK) + '</g>'; },
+    sakana: function () { return p('M-20 0 L-45 -21 C-38 -8 -38 8 -45 21Z', '#4f9fd8', W) + p('M-24 0 C-10 -32 26 -34 45 0 C26 34 -10 32 -24 0Z', '#8cc6ef', W) + p('M14 -20 C7 -8 7 8 14 20', 'none', 3.6) + o(27, -6, 4.8, 5.6, INK); },
+    kuruma: function () { return p('M-24 -4 L-16 -28 H14 L26 -4Z', '#d8eefb', W) + p('M-2 -28 V-4', 'none', 4) + p('M-45 -4 H36 Q46 -2 46 10 V20 H-45Z', '#e6453c', W) + e(-23, 21, 12, 12, '#4a4643', 0, 4) + o(-23, 21, 4.5, 4.5, '#fff') + e(25, 21, 12, 12, '#4a4643', 0, 4) + o(25, 21, 4.5, 4.5, '#fff'); }
+  };
+  A.maru = function (c) { return e(0, 0, 38, 38, c, 0, W) + p('M-22 -10 C-19 -18 -13 -22 -7 -24', 'none', 6).replace('stroke="' + INK + '"', 'stroke="#fff"'); };
+})(typeof window !== 'undefined' ? window : globalThis);
+/* 図の部品（入れ物・道具・図形・立体・グラフ）。角度・目もりはすべて計算してかく。 */
+(function (root) {
+  var A = root.ART, INK = A.INK, W = 2.2, R1 = '#c0392b', B1 = '#1d5fa8', WATER = '#a9dbf5', WL = '#2b86bd';
+  function f(v) { return Math.round(v * 100) / 100; }
+  function svg(w, h, s) { return '<svg class="fig" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans JP, sans-serif">' + s + '</svg>'; }
+  function P(d, fill, w, c, x) { return '<path d="' + d + '" fill="' + (fill || 'none') + '" stroke="' + (c || INK) + '" stroke-width="' + (w || W) + '" stroke-linecap="round" stroke-linejoin="round"' + (x || '') + '/>'; }
+  function N(d, fill) { return '<path d="' + d + '" fill="' + fill + '"/>'; }
+  function L(x1, y1, x2, y2, w, c, x) { return '<line x1="' + f(x1) + '" y1="' + f(y1) + '" x2="' + f(x2) + '" y2="' + f(y2) + '" stroke="' + (c || INK) + '" stroke-width="' + (w || W) + '"' + (x || ' stroke-linecap="round"') + '/>'; }
+  function T(x, y, s, z, o) { o = o || {}; return '<text x="' + f(x) + '" y="' + f(y) + '" font-size="' + z + '" text-anchor="' + (o.a || 'middle') + '" fill="' + (o.c || INK) + '"' + (o.b ? ' font-weight="700"' : ' font-weight="500"') + (o.h ? ' stroke="#fff" stroke-width="4.5" stroke-linejoin="round" paint-order="stroke"' : '') + '>' + s + '</text>'; }
+  function pt(cx, cy, r, deg) { var a = deg * Math.PI / 180; return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; }
+  function pg(ps) { return 'M' + ps.map(function (q) { return f(q[0]) + ' ' + f(q[1]); }).join(' L') + 'Z'; }
+
+  /* ---- 入れ物：中の広さ (x,y,w,h) と水の高さ wh は今の図と同じ数を使う ---- */
+  function water(x, y, w, h, wh, r) { if (!wh) return ''; var t = y + h - wh; return N('M' + x + ' ' + t + ' H' + (x + w) + ' V' + (y + h - r) + ' Q' + (x + w) + ' ' + (y + h) + ' ' + (x + w - r) + ' ' + (y + h) + ' H' + (x + r) + ' Q' + x + ' ' + (y + h) + ' ' + x + ' ' + (y + h - r) + 'Z', WATER) + P('M' + x + ' ' + t + ' H' + (x + w), 'none', 2, WL); }
+  function wall(x, y, w, h, r, lip) { return P('M' + (x - lip) + ' ' + y + ' H' + x + ' V' + (y + h - r) + ' Q' + x + ' ' + (y + h) + ' ' + (x + r) + ' ' + (y + h) + ' H' + (x + w - r) + ' Q' + (x + w) + ' ' + (y + h) + ' ' + (x + w) + ' ' + (y + h - r) + ' V' + y + ' H' + (x + w + lip), 'none', 2.8); }
+  function shine(x, y, h) { return P('M' + (x + 7) + ' ' + (y + 9) + ' V' + (y + h * 0.45), 'none', 3, '#fff'); }
+  var V = {
+    'なべ': function (x, y, w, h, wh) { return N('M' + x + ' ' + y + ' h' + w + ' v' + (h - 6) + ' q0 6 -6 6 h-' + (w - 12) + ' q-6 0 -6 -6z', '#edf1f4') + water(x, y, w, h, wh, 6) + shine(x, y, h) + wall(x, y, w, h, 6, 4) + P('M' + x + ' ' + (y + 9) + ' h-9 q-5 0 -5 5 q0 5 5 5 h9', '#e2574c', 2.4) + P('M' + (x + w) + ' ' + (y + 9) + ' h9 q5 0 5 5 q0 5 -5 5 h-9', '#e2574c', 2.4); },
+    'すいとう': function (x, y, w, h, wh) { return P('M' + (x + w) + ' ' + (y + 20) + ' h7 q6 0 6 7 v' + (h - 54) + ' q0 7 -6 7 h-7', 'none', 6.6) + P('M' + (x + w) + ' ' + (y + 20) + ' h7 q6 0 6 7 v' + (h - 54) + ' q0 7 -6 7 h-7', 'none', 2.6, '#7cc08a') + N('M' + x + ' ' + y + ' h' + w + ' v' + (h - 5) + ' q0 5 -5 5 h-' + (w - 10) + ' q-5 0 -5 -5z', '#eaf5ec') + water(x, y, w, h, wh, 5) + shine(x, y, h) + wall(x, y, w, h, 5, 0) + P('M' + (x - 2.6) + ' ' + (y + 5) + ' h4 M' + (x - 2.6) + ' ' + (y + 10) + ' h4 M' + (x + w - 1.4) + ' ' + (y + 5) + ' h4 M' + (x + w - 1.4) + ' ' + (y + 10) + ' h4', 'none', 2); },
+    'バケツ': function (x, y, w, h, wh) { return P('M' + x + ' ' + (y + 4) + ' C' + (x + 6) + ' ' + (y - 27) + ' ' + (x + w - 6) + ' ' + (y - 27) + ' ' + (x + w) + ' ' + (y + 4), 'none', 2.4) + P('M' + (x + w / 2 - 11) + ' ' + (y - 23) + ' h22 v6 h-22z', '#f2b632', 2) + N('M' + x + ' ' + y + ' h' + w + ' v' + h + ' h-' + w + 'z', '#eaf1fa') + water(x, y, w, h, wh, 4) + shine(x, y, h) + wall(x, y, w, h, 4, 4) + A.e(x, y + 6, 3, 3, '#fff', 0, 2) + A.e(x + w, y + 6, 3, 3, '#fff', 0, 2); },
+    'じょうろ': function (x, y, w, h, wh) { return P('M' + (x + w - 1) + ' ' + (y + h - 10) + ' C' + (x + w + 14) + ' ' + (y + h - 14) + ' ' + (x + w + 16) + ' ' + (y + 16) + ' ' + (x + w + 23) + ' ' + (y + 3) + ' L' + (x + w + 31) + ' ' + (y + 7) + ' C' + (x + w + 25) + ' ' + (y + 26) + ' ' + (x + w + 22) + ' ' + (y + h + 1) + ' ' + (x + w - 1) + ' ' + (y + h - 1) + 'Z', '#7cc08a', 2.4) + P('M' + (x + w + 17) + ' ' + (y + 2) + ' L' + (x + w + 34) + ' ' + (y + 11) + ' L' + (x + w + 38) + ' ' + (y + 2) + ' L' + (x + w + 23) + ' ' + (y - 6) + 'Z', '#5fa86f', 2.4) + P('M' + x + ' ' + (y + 6) + ' C' + (x - 22) + ' ' + (y + 2) + ' ' + (x - 22) + ' ' + (y + h - 10) + ' ' + x + ' ' + (y + h - 12), 'none', 7.6) + P('M' + x + ' ' + (y + 6) + ' C' + (x - 22) + ' ' + (y + 2) + ' ' + (x - 22) + ' ' + (y + h - 10) + ' ' + x + ' ' + (y + h - 12), 'none', 3.4, '#7cc08a') + N('M' + x + ' ' + y + ' h' + w + ' v' + h + ' h-' + w + 'z', '#e9f6ec') + water(x, y, w, h, wh, 4) + shine(x, y, h) + wall(x, y, w, h, 4, 2); }
+  };
+  function lid(x, b) { return P('M' + x + ' ' + (b - 22) + ' h24 l-2.4 22 h-19.2z', '#7cc08a', 2.4) + P('M' + (x + 0.6) + ' ' + (b - 16) + ' h22.8', 'none', 2); }
+  function overflow(x, y, w, h) { return P('M' + (x + 3) + ' ' + (y - 1) + ' q-13 0 -13 14 v' + (h - 18), 'none', 8.4, WL) + P('M' + (x + 3) + ' ' + (y - 1) + ' q-13 0 -13 14 v' + (h - 18), 'none', 5, WATER) + A.e(x + w / 2, y + h + 1, w / 2 + 14, 5, WATER, 0, 0.01) + P('M' + (x - 14) + ' ' + (y + h + 1) + ' q-1 5 ' + (w / 2 + 14) + ' 5 q' + (w / 2 + 14) + ' 0 ' + (w / 2 + 14) + ' -5', 'none', 1.8, WL); }
+
+  /* ---- 天びん：tilt は左が下がる角度。l・r は {t: 名前, s: 皿のまん中を (0,0) とした絵}（くだものは名前だけでもよい） ---- */
+  function balance(l, r, tilt) {
+    var cx = 150, cy = 24, R = 98, a = tilt * Math.PI / 180, lx = cx - R * Math.cos(a), ly = cy + R * Math.sin(a), rx = cx + R * Math.cos(a), ry = cy - R * Math.sin(a), s = '';
+    s += P('M' + (cx - 5) + ' 30 L' + (cx - 7) + ' 132 H' + (cx + 7) + ' L' + (cx + 5) + ' 30Z', '#d9b27c') + P('M' + (cx - 44) + ' 146 q0 -14 16 -14 h56 q16 0 16 14z', '#d9b27c');
+    [[lx, ly, l], [rx, ry, r]].forEach(function (q) {
+      var x = q[0], y = q[1], b = y + 66, it = q[2].t ? q[2] : { t: q[2], s: A.put(A.F[q[2]](), 0, -20, 44) }, n = 0;
+      it.t.split('').forEach(function (c) { n += /[ -~]/.test(c) ? (c === ' ' ? 0.32 : 0.6) : 1; });
+      s += L(x, y, x - 39, b, 1.5) + L(x, y, x + 39, b, 1.5) + '<g transform="translate(' + f(x) + ' ' + f(b - 0.6) + ')">' + it.s + '</g>' + P('M' + f(x - 42) + ' ' + f(b) + ' H' + f(x + 42) + ' Q' + f(x + 36) + ' ' + f(b + 13) + ' ' + f(x + 18) + ' ' + f(b + 13) + ' H' + f(x - 18) + ' Q' + f(x - 36) + ' ' + f(b + 13) + ' ' + f(x - 42) + ' ' + f(b) + 'Z', '#dfe5ea') + T(Math.max(n * 8 + 2, Math.min(298 - n * 8, x)), b + 31, it.t, 16, { b: 1 });
+    });
+    s += L(lx, ly, rx, ry, 9.6) + L(lx, ly, rx, ry, 5.2, '#d9b27c') + A.e(f(lx), f(ly), 3.4, 3.4, '#fff', 0, 2) + A.e(f(rx), f(ry), 3.4, 3.4, '#fff', 0, 2) + A.e(cx, cy, 8, 8, '#f2b632', 0, 2.4);
+    return svg(300, 148, s);
+  }
+
+  /* ---- はかり：max g まで、1目もり tick g、はりは v g（角度は v ÷ max × 360°）。scale(g) だけなら 1 kg・5 g ---- */
+  function scale(max, tick, v) {
+    if (tick == null) { v = max; max = 1000; tick = 5; }
+    var cx = 112, cy = 134, R = 103, s = '', i, q, r, d, n = max / tick, mid = max <= 2000 ? 50 : 100, lab = max === 2000 ? 200 : max < 2000 ? 100 : 500, bigT = max === 2000 ? 100 : lab, z = 20, num = '';
+    s += P('M' + (cx - 84) + ' 2 H' + (cx + 84) + ' Q' + (cx + 76) + ' 14 ' + (cx + 50) + ' 14 H' + (cx - 50) + ' Q' + (cx - 76) + ' 14 ' + (cx - 84) + ' 2Z', '#dfe5ea') + P('M' + (cx - 13) + ' 14 h26 v8 h-26z', '#b9c3cb');
+    s += P('M13 22 H211 Q222 22 222 33 V236 Q222 247 211 247 H13 Q2 247 2 236 V33 Q2 22 13 22Z', '#8fc4b0') + A.e(cx, cy, R + 4, R + 4, '#fff', 0, 2.4);
+    for (i = 0; i < n; i++) {
+      var g = i * tick, big = g % bigT === 0, md = g % mid === 0, sm = max > 1000 || g % 10 === 0;
+      d = 90 - g / max * 360; q = pt(cx, cy, R - (big ? 14 : md ? 11 : sm ? 7.4 : 4.6), d); r = pt(cx, cy, R, d);
+      s += L(q[0], q[1], r[0], r[1], big ? 2.8 : md ? 1.9 : sm ? 1.1 : 0.8, INK, '');
+    }
+    var a = 90 - v / max * 360, tip = pt(cx, cy, R - 0.5, a), u = pt(cx, cy, 4.4, a + 90), w = pt(cx, cy, 4.4, a - 90), bk = pt(cx, cy, 20, a + 180);
+    s += P('M234 214 h80 q6 0 6 6 v18 q0 6 -6 6 h-80 q-6 0 -6 -6 v-18 q0 -6 6 -6z', '#fff', 1.6) + T(274, 235.5, (max / 1000) + ' kg まで', 18, { b: 1 });
+    s += P(pg([tip, u, bk, w]), R1, 1, R1) + A.e(cx, cy, 6.4, 6.4, '#fff', 0, 2.6);
+    for (g = 0; g < max; g += lab) {
+      var t = g === 0 ? '0' : g % 1000 === 0 ? g / 1000 + 'kg' : String(g % 1000), k = 1, hw = (g % 1000 || !g ? t.length * 0.6 : 1.75) * z * k / 2, an = g / max * 2 * Math.PI, ro = R - 17 - Math.abs(Math.sin(an)) * hw - Math.abs(Math.cos(an)) * z * 0.38;
+      var nx = cx + ro * Math.sin(an), ny = cy - ro * Math.cos(an);
+      s += '<rect x="' + f(nx - hw - 1) + '" y="' + f(ny - z * 0.4 - 1) + '" width="' + f(hw * 2 + 2) + '" height="' + f(z * 0.8 + 2) + '" rx="3" fill="#fff"/>';   /* はりが数字にかからないように */
+      num += '<g transform="translate(' + f(nx) + ' ' + f(ny + z * 0.36) + ') scale(' + k + ' 1)">' + T(0, 0, t, z, { b: 1 }) + '</g>';
+    }
+    return svg(322, 249, s + num);
+  }
+
+  /* ---- 平面：長さは辺の外の弧の上に置くので、線に重ならない ---- */
+  function dim(x1, y1, x2, y2, label, o) {
+    o = o || {}; var g = o.g || 5, b = o.b || 13, dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l, side = o.s || 1; nx *= side; ny *= side;
+    var ax = x1 + nx * g + dx / l * 2, ay = y1 + ny * g + dy / l * 2, bx = x2 + nx * g - dx / l * 2, by = y2 + ny * g - dy / l * 2, mx = (x1 + x2) / 2 + nx * (g + b), my = (y1 + y2) / 2 + ny * (g + b);
+    var tx = (x1 + x2) / 2 + nx * (g + b / 2), ty = (y1 + y2) / 2 + ny * (g + b / 2), hw = label.length * 4.3 + 3, z = o.z || 17;
+    /* 文字の所だけ弧を切る */
+    if (Math.abs(ny) < 0.5) tx += nx * (hw + 7); else ty += ny * 3;
+    return P('M' + f(ax) + ' ' + f(ay) + ' Q' + f(mx) + ' ' + f(my) + ' ' + f(bx) + ' ' + f(by), 'none', 1.2, '#7b8794', ' stroke-dasharray="1 4"') + T(tx, ty + z * 0.36, label, z, { h: 1, b: o.q, c: o.q ? R1 : INK });
+  }
+  function rightA(x, y, sx, sy) { return P('M' + (x + sx * 9) + ' ' + y + ' V' + (y + sy * 9) + ' H' + x, 'none', 1.3); }
+  function triangle(angs, labels, rot, base) {
+    /* angs: 3つの角（度）。base の辺の長さから正しい形をつくる */
+    var a = angs, k = base / Math.sin(a[2] * Math.PI / 180), c2 = k * Math.sin(a[1] * Math.PI / 180), ps = [[0, 0], [base, 0], pt(0, 0, c2, a[0])];
+    var t = rot * Math.PI / 180; ps = ps.map(function (q) { return [q[0] * Math.cos(t) - q[1] * Math.sin(t), q[0] * Math.sin(t) + q[1] * Math.cos(t)]; });
+    var mnx = Math.min.apply(0, ps.map(function (q) { return q[0]; })), mny = Math.min.apply(0, ps.map(function (q) { return q[1]; })), mxx = Math.max.apply(0, ps.map(function (q) { return q[0]; })), mxy = Math.max.apply(0, ps.map(function (q) { return q[1]; }));
+    ps = ps.map(function (q) { return [q[0] - mnx + 10, q[1] - mny + 10]; });
+    var s = P(pg(ps), '#eef5fd', 0.01), out = '';
+    ps.forEach(function (q, i) {
+      var b = ps[(i + 1) % 3], c = ps[(i + 2) % 3], a1 = Math.atan2(b[1] - q[1], b[0] - q[0]), a2 = Math.atan2(c[1] - q[1], c[0] - q[0]), df = a2 - a1; while (df > Math.PI) df -= 2 * Math.PI; while (df < -Math.PI) df += 2 * Math.PI;
+      var mid = a1 + df / 2, half = Math.abs(df) / 2, ask = labels[i].length === 1, r = half < 0.36 ? 34 : 24, dist = Math.max(r + (half < 0.36 ? 24 : 16), 15 / Math.sin(half) * 0.92);
+      s += P('M' + f(q[0]) + ' ' + f(q[1]) + ' L' + f(q[0] + r * Math.cos(a1)) + ' ' + f(q[1] + r * Math.sin(a1)) + ' A' + r + ' ' + r + ' 0 0 ' + (df > 0 ? 1 : 0) + ' ' + f(q[0] + r * Math.cos(a2)) + ' ' + f(q[1] + r * Math.sin(a2)) + 'Z', ask ? '#f9d3ce' : '#c4dcf5', 1.4, ask ? R1 : B1);
+      out += T(q[0] + dist * Math.cos(mid), q[1] + dist * Math.sin(mid) + 6, labels[i], 18, { b: 1, c: ask ? R1 : B1 });
+    });
+    return svg(f(mxx - mnx + 20), f(mxy - mny + 20), s + P(pg(ps), 'none', 2.6) + out);
+  }
+
+  /* ---- 立体（H.C と同じ色）：手前の面は正面、奥行きは右ななめ上、光は左上 ---- */
+  var SC = { front: '#f3f8fd', top: '#dcebf9', side: '#b3d0ec', hid: '#5f6b77' };
+  function hid(a, b) { return L(a[0], a[1], b[0], b[1], 1.4, SC.hid, ' stroke-dasharray="4 3.4"'); }
+  /** 直方体。(x,y) は手前の面の左下、w×h は手前の面、(dx,dy) は奥行きのずれ（右と上）。o = {hid:false で見えない線なし, front/top/side で面の色} */
+  function cuboid(x, y, w, h, dx, dy, o) {
+    o = o || {};
+    var A0 = [x, y], B0 = [x + w, y], C0 = [x + w, y - h], D0 = [x, y - h], m = function (q) { return [q[0] + dx, q[1] - dy]; };
+    var s = P(pg([B0, m(B0), m(C0), C0]), o.side || SC.side, 2.4) + P(pg([D0, C0, m(C0), m(D0)]), o.top || SC.top, 2.4) + P(pg([A0, B0, C0, D0]), o.front || SC.front, 2.4);
+    return s + (o.hid === false ? '' : hid(A0, m(A0)) + hid(m(A0), m(B0)) + hid(m(A0), m(D0)));
+  }
+  var cyNo = 0;
+  /** 円柱。(cx,y) は上の円の中心、r は半径、ry はつぶした半径、h は高さ */
+  function cyl(cx, y, r, ry, h, o) {
+    o = o || {}; var id = 'cy' + (++cyNo), b = y + h;
+    return '<linearGradient id="' + id + '"><stop offset="0" stop-color="#e6f0fa"/><stop offset=".28" stop-color="#f7fbfe"/><stop offset="1" stop-color="' + SC.side + '"/></linearGradient>' +
+      P('M' + f(cx - r) + ' ' + f(y) + ' V' + f(b) + ' A' + f(r) + ' ' + f(ry) + ' 0 0 0 ' + f(cx + r) + ' ' + f(b) + ' V' + f(y) + 'Z', 'url(#' + id + ')', 2.4) +
+      (o.hid === false ? '' : P('M' + f(cx - r) + ' ' + f(b) + ' A' + f(r) + ' ' + f(ry) + ' 0 0 1 ' + f(cx + r) + ' ' + f(b), 'none', 1.4, SC.hid, ' stroke-dasharray="4 3.4"')) + A.e(f(cx), f(y), f(r), f(ry), o.top || '#fff', 0, 2.4);
+  }
+  root.ZU = { svg: svg, P: P, N: N, L: L, T: T, pt: pt, pg: pg, V: V, water: water, wall: wall, shine: shine, overflow: overflow, lid: lid, balance: balance, scale: scale, dim: dim, rightA: rightA, triangle: triangle, cuboid: cuboid, cyl: cyl, hid: hid, INK: INK, R1: R1, B1: B1, WATER: WATER, WL: WL };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+<script>
 /* =====================================================================
    core：乱数・問題の登録・表示部品（分数・筆算・図）
    単元ファイル（gen_*.html）は GEN.unit({...}) で単元を登録する。
@@ -667,108 +927,173 @@ var H = (function () {
     return { html: render(true), frame: render(false), q: qs, r: rs };
   }
 
-  /* ---------- SVG ---------- */
+  /* ---------- SVG ----------
+     絵柄の決まり（2026-12）：太めのこげ茶の輪郭＋やさしい色。線の色・ぬりの色・太さは、ここでそろえる。
+     絵の部品（動物・子ども・入れ物・道具など）は zu.html の ART / ZU。 */
+  var INK = '#2e2a28';
+  /* 立体の面（光は左上から）・図形のぬり。学年のファイルでは H.C.side のように使う */
+  var C = { ink: INK, front: '#f3f8fd', top: '#dcebf9', side: '#b3d0ec', hid: '#5f6b77', fill: '#e2eefb', fill2: '#fde3c4', fill3: '#cfe9cf', red: '#c0392b', blue: '#1d5fa8', water: '#a9dbf5', waterLine: '#2b86bd' };
+  var CMAP = {
+    '#222': INK, '#222222': INK, '#333': INK, '#000': INK, 'black': INK, '#1a5fa0': C.blue, '#1a3c5e': '#1f4468', '#1f618d': '#1f5f96',
+    '#eaf2fb': C.fill, '#eef5ff': C.fill, '#eef5fc': C.fill, '#eef4ff': C.fill, '#e8f1fb': C.fill, '#e8f1fa': C.fill, '#eaf4fb': C.fill, '#e3eefa': C.fill, '#dce9f7': C.fill, '#dcebfb': C.fill,
+    '#fde2c8': C.fill2, '#fde2c4': C.fill2, '#fdebd3': C.fill2, '#fdebd0': C.fill2, '#fde3c8': C.fill2, '#fdf0e0': C.fill2,
+    '#8fd0fb': C.water, '#8ecdf2': C.water, '#8fd3ff': C.water, '#8ccaf0': C.water
+  };
+  function col(c) { var k = String(c).toLowerCase(); return Object.prototype.hasOwnProperty.call(CMAP, k) ? CMAP[k] : c; }
+  /* 輪郭（1.4〜2.4）は少し太く。めもりやマス目の細い線はそのまま */
+  function sw(w, d) { w = w || d; return w >= 1.4 && w <= 2.4 ? Math.round(w * 125) / 100 : w; }
+  var JOIN = ' stroke-linejoin="round"';
   function svg(w, h, body, cls) {
     return '<svg class="fig' + (cls ? ' ' + cls : '') + '" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans JP, sans-serif">' + body + '</svg>';
   }
-  function line(x1, y1, x2, y2, o) { o = o || {}; return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (o.c || '#222') + '" stroke-width="' + (o.w || 1.5) + '"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : '') + '/>'; }
-  function text(x, y, s, o) { o = o || {}; return '<text x="' + x + '" y="' + y + '" font-size="' + (o.size || 14) + '" text-anchor="' + (o.anchor || 'middle') + '" fill="' + (o.c || '#222') + '"' + (o.bold ? ' font-weight="700"' : '') + '>' + esc(s) + '</text>'; }
-  function rect(x, y, w, h, o) { o = o || {}; return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + (o.fill || 'none') + '" stroke="' + (o.c || '#222') + '" stroke-width="' + (o.w || 1.5) + '"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : '') + '/>'; }
-  function circle(x, y, r, o) { o = o || {}; return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (o.fill || 'none') + '" stroke="' + (o.c || '#222') + '" stroke-width="' + (o.w || 1.5) + '"/>'; }
-  function poly(pts, o) { o = o || {}; return '<polygon points="' + pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="' + (o.fill || 'none') + '" stroke="' + (o.c || '#222') + '" stroke-width="' + (o.w || 1.5) + '"/>'; }
-  function path(d, o) { o = o || {}; return '<path d="' + d + '" fill="' + (o.fill || 'none') + '" stroke="' + (o.c || '#222') + '" stroke-width="' + (o.w || 1.5) + '"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : '') + '/>'; }
+  function line(x1, y1, x2, y2, o) { o = o || {}; return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + col(o.c || INK) + '" stroke-width="' + sw(o.w, 1.5) + '"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : '') + (o.round ? ' stroke-linecap="round"' : '') + '/>'; }
+  /* o.halo … 白いふちをつけて、線の上でも読めるようにする */
+  function text(x, y, s, o) { o = o || {}; return '<text x="' + x + '" y="' + y + '" font-size="' + (o.size || 14) + '" text-anchor="' + (o.anchor || 'middle') + '" fill="' + col(o.c || INK) + '"' + (o.bold ? ' font-weight="700"' : ' font-weight="500"') + (o.halo ? ' stroke="#fff" stroke-width="' + (o.halo === true ? 4 : o.halo) + '" stroke-linejoin="round" paint-order="stroke"' : '') + '>' + esc(s) + '</text>'; }
+  function rect(x, y, w, h, o) { o = o || {}; return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"' + (o.r ? ' rx="' + o.r + '"' : '') + ' fill="' + col(o.fill || 'none') + '" stroke="' + col(o.c || INK) + '" stroke-width="' + sw(o.w, 1.5) + '"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : '') + JOIN + '/>'; }
+  function circle(x, y, r, o) { o = o || {}; return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + col(o.fill || 'none') + '" stroke="' + col(o.c || INK) + '" stroke-width="' + sw(o.w, 1.5) + '"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : '') + '/>'; }
+  function poly(pts, o) { o = o || {}; return '<polygon points="' + pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="' + col(o.fill || 'none') + '" stroke="' + col(o.c || INK) + '" stroke-width="' + sw(o.w, 1.5) + '"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : '') + JOIN + '/>'; }
+  function path(d, o) { o = o || {}; return '<path d="' + d + '" fill="' + col(o.fill || 'none') + '" stroke="' + col(o.c || INK) + '" stroke-width="' + sw(o.w, 1.5) + '"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : '') + JOIN + '/>'; }
+  /** 文字のはば（およそ）。英数字は 0.6 文字ぶん */
+  function tw(s, z) { var n = 0; String(s).split('').forEach(function (c) { n += /[ -~]/.test(c) ? (/[ .,:]/.test(c) ? 0.32 : /[mwMW%]/.test(c) ? 0.9 : 0.6) : 1; }); return n * z; }
+  function r2(v) { return Math.round(v * 100) / 100; }
 
-  /** 数直線。o = {min, max, step(小さいめもり), major(大きいめもりの間かく), labels:[値...], marks:[{v, label, up:true}], width} */
+  /** 数直線。o = {min, max, step(小さいめもり), major(大きいめもりの間かく), labels:[値...], labelsAt:[{v,label}], marks:[{v, label}], width}
+      半分のはばの列に、ちぢめずに入る大きさ（はば 300 くらい）でかく。width は「もっと広く」のときだけ効く（500 以上） */
   function numberLine(o) {
-    var W = o.width || 460, L = 34, Rr = W - 34, y = 40;
-    var span = o.max - o.min;
+    var z = 17, span = o.max - o.min, nStep = Math.round(span / o.step);
+    var labs = (o.labels || []).map(function (v) { return { v: v, t: typeof v === 'number' ? String(+v.toFixed(6)) : v }; }).concat((o.labelsAt || []).map(function (p) { return { v: p.v, t: String(p.label) }; }));
+    labs.sort(function (a, b) { return a.v - b.v; });
+    var wl = labs.length ? Math.max.apply(null, labs.map(function (q) { return tw(q.t, z); })) : 0;
+    var L = Math.max(18, wl / 2 + 3), W = o.width >= 500 ? o.width : 306, y = 48, Rr = W - L;
     function X(v) { return L + (Rr - L) * (v - o.min) / span; }
-    var b = line(L - 8, y, Rr + 8, y, { w: 2 });
-    var nStep = Math.round(span / o.step);
-    for (var i = 0; i <= nStep; i++) {
-      var v = o.min + o.step * i;
-      var isMajor = o.major ? Math.abs((v - o.min) / o.major - Math.round((v - o.min) / o.major)) < 1e-9 : false;
-      b += line(X(v), y - (isMajor ? 10 : 6), X(v), y + (isMajor ? 10 : 6), { w: isMajor ? 1.8 : 1 });
+    for (var g = 0; g < 6; g++) {   /* となりの数字とくっつくときは、文字を少し小さく */
+      if (!labs.some(function (q, i) { return i && X(q.v) - X(labs[i - 1].v) < (tw(q.t, z) + tw(labs[i - 1].t, z)) / 2 + 5; })) break;
+      z -= 1;
     }
-    (o.labels || []).forEach(function (v) { b += text(X(v), y + 28, typeof v === 'number' ? String(+v.toFixed(6)) : v); });
-    (o.labelsAt || []).forEach(function (p) { b += text(X(p.v), y + 28, p.label); });
-    (o.marks || []).forEach(function (m) {
-      b += path('M' + X(m.v) + ' ' + (y - 14) + ' l-6 -12 h12 z', { fill: '#c0392b', c: '#c0392b', w: 1 });
-      if (m.label) b += text(X(m.v), y - 30, m.label, { c: '#c0392b', bold: true });
+    var b = line(L - 11, y, Rr + 11, y, { w: 2.6, round: 1 }), tk = (Rr - L) / nStep;
+    for (var i = 0; i <= nStep; i++) {
+      var v = o.min + o.step * i, k = o.major ? (v - o.min) / o.major : 0.5, isMajor = Math.abs(k - Math.round(k)) < 1e-6;
+      var isLab = labs.some(function (q) { return Math.abs(q.v - v) < o.step * 1e-3; });
+      var t = isLab ? 11 : isMajor ? 9 : 6;
+      b += line(r2(X(v)), y - t, r2(X(v)), y + t, { w: isLab ? 2.6 : isMajor ? 2.5 : tk < 8 ? 1.1 : 1.35 });
+    }
+    labs.forEach(function (q) { b += text(r2(X(q.v)), y + 30, q.t, { size: z }); });
+    /* 矢印と記号：近いときは三角を細くし、文字を左右によける */
+    var ms = (o.marks || []).map(function (m) { return { x: X(m.v), t: m.label == null ? '' : String(m.label) }; }).sort(function (a, c) { return a.x - c.x; });
+    var gap = 99; ms.forEach(function (m, i) { if (i) gap = Math.min(gap, m.x - ms[i - 1].x); });
+    var hw = Math.max(3, Math.min(7, gap * 0.46)), mz = 17;
+    ms.forEach(function (m) { m.w = tw(m.t, mz) * 1.06; m.tx = Math.max(m.w / 2 + 1, Math.min(W - m.w / 2 - 1, m.x)); });
+    for (var it = 0; it < 30; it++) ms.forEach(function (m, i) { if (!i) return; var a = ms[i - 1], d = (a.w + m.w) / 2 + 2 - (m.tx - a.tx); if (d > 0.1) { a.tx -= d / 2; m.tx += d / 2; } });
+    ms.forEach(function (m) {
+      b += path('M' + r2(m.x) + ' ' + (y - 12) + ' l' + (-hw) + ' -12 h' + (2 * hw) + 'z', { fill: C.red, c: C.red, w: 1 });
+      if (m.t) b += text(r2(m.tx), y - 29, m.t, { c: C.red, bold: true, size: mz });
     });
-    return svg(W, 80, b);
+    return svg(W, 84, b);
   }
 
-  /** 折れ線グラフ／ぼうグラフ。o = {labels:[x名], values:[数], min, max, step, unit, title, bar:true, wave:true(波線), values2, width, height} */
+  /** 折れ線グラフ／ぼうグラフ。o = {labels:[x名], values:[数], min, max, step, unit, title, bar:true, wave:true(波線), values2, names:[1本目,2本目の名前], keep:目もりの数字を書く値(関数), width, height}
+      文字が小さくならないように、はばは 350 までにする。1〜12月は「1 2 … 12（月）」と書く */
   function graph(o) {
-    var W = o.width || 460, Hh = o.height || 240, L = 50, T = 30, Rr = W - 15, B = Hh - 36;
-    var n = o.labels.length;
-    function X(i) { return L + (Rr - L) * (i + 0.5) / n; }
-    function Y(v) { return B - (B - T) * (v - o.min) / (o.max - o.min); }
-    var b = '';
-    /* 目もりの数字は、間が 22 以上あくように 1・2・5・10 目もりおきに書く（書いた線は少しこく） */
-    var nst = Math.round((o.max - o.min) / o.step), gap = (B - T) / nst, ev = o.ev || [1, 2, 5, 10].filter(function (k) { return gap * k >= 22; })[0] || 10;
-    for (var j = 0; j <= nst; j++) {
-      var v = o.min + j * o.step, q = v / (o.step * ev), lab = Math.abs(q - Math.round(q)) < 1e-6;
-      b += line(L, Y(v), Rr, Y(v), { c: lab && ev > 1 ? '#888' : '#bbb', w: 0.8 });
-      if (lab) b += text(L - 6, Y(v) + 4, String(+v.toFixed(4)), { size: 11, anchor: 'end' });
+    var W = Math.min(o.width || 350, 350), Hh = o.height || 240, n = o.labels.length, fs = 14;
+    var labels = o.labels.slice(), xu = o.xunit || '';
+    if (n >= 10 && labels.every(function (t) { return /^\d+月$/.test(t); })) { labels = labels.map(function (t) { return t.replace('月', ''); }); xu = '（月）'; }
+    var nst = Math.round((o.max - o.min) / o.step), vals = [], i, j;
+    for (j = 0; j <= nst; j++) vals.push(String(+(o.min + j * o.step).toFixed(4)));
+    var L = Math.max(30, Math.max.apply(null, vals.map(function (t) { return tw(t, fs); })) + 13), Rr = W - 10, T = o.title || o.unit ? 34 : 14;
+    /* 横じくの文字：入らないときは2行に分け、それでも入らないときだけ小さく */
+    var slot = (Rr - L) / n, lz = fs, two = false;
+    function parts(t) { if (!two || t.length < 4 || tw(t, 12) * 0.76 <= slot - 3) return [t]; var c = t.search(/・/); if (c > 0) return [t.slice(0, c + 1), t.slice(c + 1)]; c = t.search(/[（(]/); if (c > 0) return [t.slice(0, c), t.slice(c)]; c = /^(午前|午後)/.test(t) ? 2 : Math.ceil(t.length / 2); if (/[っゃゅょッャュョー]/.test(t.charAt(c))) c--; return [t.slice(0, c), t.slice(c)]; }
+    function need(z) { return Math.max.apply(null, labels.map(function (t) { return Math.max.apply(null, parts(t).map(function (q) { return tw(q, z) * (two && q === t ? 0.76 : 1); })); })) + 3; }
+    while (lz > 12 && need(lz) > slot) lz -= 0.5;
+    var sq = 1; if (need(lz) > slot && need(12.5) * 0.76 <= slot) { lz = 12.5; sq = 0; }   /* 少しだけ入らないときは、字を細くして1行のまま */
+    if (sq && need(lz) > slot) { two = true; lz = fs; while (lz > 8.5 && need(lz) > slot) lz -= 0.5; }
+    var B = Hh - (two ? 39 : 25) - (xu ? 14 : 0);
+    function X(k) { return r2(L + slot * (k + 0.5)); }
+    function Y(v) { return r2(B - (B - T) * (v - o.min) / (o.max - o.min)); }
+    var b = '', gap = (B - T) / nst;
+    /* 目もりの数字は、間が 19 以上あくように 1・2・5・10 目もりおきに書く（書いた線は少しこく） */
+    var ev = o.ev || [1, 2, 5, 10].filter(function (k) { return gap * k >= 19; })[0] || 10, vz = Math.min(fs, Math.max(10.5, gap * ev * 0.95));
+    for (j = 0; j <= nst; j++) {
+      var v = o.min + j * o.step, q = v / (o.step * ev), lab = o.keep ? !!o.keep(+v.toFixed(6)) : Math.abs(q - Math.round(q)) < 1e-6;
+      b += line(r2(L), Y(v), Rr, Y(v), { c: lab ? '#8f99a3' : '#c6ced5', w: lab ? 1.1 : 0.8 });
+      if (lab) b += text(r2(L - 6), r2(Y(v) + vz * 0.36), vals[j], { size: r2(vz), anchor: 'end' });
     }
-    b += line(L, T - 6, L, B, { w: 1.5 }) + line(L, B, Rr, B, { w: 1.5 });
-    if (o.wave) b += path('M' + (L - 8) + ' ' + (B - 8) + ' q4 -5 8 0 t8 0 M' + (L - 8) + ' ' + (B - 14) + ' q4 -5 8 0 t8 0', { w: 1.5, fill: 'white' });
-    o.labels.forEach(function (lb, i) { b += text(X(i), B + 16, lb, { size: 11 }); });
-    if (o.unit) b += text(L - 6, T - 12, '(' + o.unit + ')', { size: 11, anchor: 'end' });
-    if (o.title) b += text((L + Rr) / 2, 16, o.title, { size: 13, bold: true });
-    function series(vals, color, dash) {
-      var s = '';
+    function series(vs, k) {
+      var s = '', c = k ? C.red : col(o.color || C.blue);
       if (o.bar) {
-        vals.forEach(function (v, i) { if (v != null) s += rect(X(i) - 12, Y(v), 24, B - Y(v), { fill: color, c: color }); });
+        var bw = r2(Math.min(30, slot * 0.56));
+        vs.forEach(function (v, i) { if (v != null && v !== o.min) s += rect(r2(X(i) - bw / 2), Y(v), bw, r2(B - Y(v)), { fill: o.color ? col(o.color) : '#7db4e6', w: 1.6 }); });
       } else {
-        var pts = [];
-        vals.forEach(function (v, i) { if (v != null) pts.push([X(i), Y(v)]); });
-        s += '<polyline points="' + pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="none" stroke="' + color + '" stroke-width="2"' + (dash ? ' stroke-dasharray="5 3"' : '') + '/>';
-        pts.forEach(function (p) { s += circle(p[0], p[1], 3, { fill: color, c: color }); });
+        var pts = []; vs.forEach(function (v, i) { if (v != null) pts.push([X(i), Y(v)]); });
+        s += '<polyline points="' + pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="none" stroke="' + c + '" stroke-width="2.6" stroke-linejoin="round"' + (k ? ' stroke-dasharray="6 5"' : '') + '/>';
+        pts.forEach(function (p) { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.7" fill="' + (k ? '#fff' : c) + '" stroke="' + c + '" stroke-width="2.2"/>'; });
       }
       return s;
     }
-    b += series(o.values, o.color || '#1a5fa0');
-    if (o.values2) b += series(o.values2, '#c0392b', true);
+    b += series(o.values, 0);
+    if (o.values2) b += series(o.values2, 1);
+    b += line(r2(L), T - 7, r2(L), B, { w: 2 }) + line(r2(L), B, Rr, B, { w: 2 });
+    if (o.wave) b += path('M' + r2(L - 8) + ' ' + (B - 13) + ' q4 -5 8 0 t8 0 v6 q-4 5 -8 0 t-8 0z', { fill: '#fff', c: '#fff', w: 1 }) + path('M' + r2(L - 8) + ' ' + (B - 7) + ' q4 -5 8 0 t8 0 M' + r2(L - 8) + ' ' + (B - 13) + ' q4 -5 8 0 t8 0', { w: 1.6 });
+    labels.forEach(function (lb, i) {
+      if (!o.bar) b += line(X(i), B, X(i), B - 4, { w: 1.3 });
+      parts(lb).forEach(function (t, k) { var q = Math.min(1, (slot - 4) / tw(t, lz)), y = r2(B + 17 + k * (lz + 1)); b += q < 1 ? '<g transform="translate(' + X(i) + ' ' + y + ') scale(' + q.toFixed(3) + ' 1)">' + text(0, 0, t, { size: lz }) + '</g>' : text(X(i), y, t, { size: lz }); });
+    });
+    if (xu) b += text(Rr + 6, B + 32, xu, { size: 14, anchor: 'end' });
+    var ux = 0; if (o.unit) { b += text(-4, 14, '（' + o.unit + '）', { size: 14, anchor: 'start' }); ux = tw(o.unit, 14) + 26; }
+    if (o.title) { var tz = 15; while (tz > 10 && tw(o.title, tz) > W - ux - 6) tz -= 0.5; b += text(r2(Math.max(ux + tw(o.title, tz) / 2, (L + Rr) / 2)), 15, o.title, { size: tz, bold: true }); }
+    /* 2本のときは、線のそばに名前を書く（線にいちばん重ならない所） */
+    if (o.names && o.values2) [o.values, o.values2].forEach(function (vs, k) {
+      var best = null, nz = 15, w = tw(o.names[k], nz);
+      vs.forEach(function (v, i) {
+        [[-1, -9], [1, -9], [-1, 19], [1, 19]].forEach(function (d) {
+          var x = X(i) + d[0] * (w / 2 + 5), y = Y(v) + d[1], bad = 0;
+          if (x - w / 2 < L + 3 || x + w / 2 > Rr || y - nz < T || y > B - 3) return;
+          [o.values, o.values2].forEach(function (u, m) { for (var a = 0; a < n - 1; a++) for (var h = 0; h <= 10; h++) { var px = X(a) + (X(a + 1) - X(a)) * h / 10, py = Y(u[a]) + (Y(u[a + 1]) - Y(u[a])) * h / 10; if (px > x - w / 2 - 3 && px < x + w / 2 + 3 && py > y - nz - 2 && py < y + 5) bad += 3; else if (m !== k && Math.abs(px - x) < w && Math.abs(py - y + 5) < 22) bad += 1; } });
+          if (!best || bad < best[0]) best = [bad, x, y];
+        });
+      });
+      if (best) b += text(r2(best[1]), r2(best[2]), o.names[k], { size: nz, bold: true, c: k ? C.red : C.blue, halo: true });
+    });
     return svg(W, Hh, b);
   }
 
+  /** 角の印：頂点(x,y)から a0 度〜a1 度（反時計回り、数学の向き）のおうぎ形。ask=true で赤 */
+  function arc(x, y, r, a0, a1, ask) {
+    var p = a0 * Math.PI / 180, q = a1 * Math.PI / 180, c = ask ? C.red : C.blue;
+    return path('M' + r2(x) + ' ' + r2(y) + ' L' + r2(x + r * Math.cos(p)) + ' ' + r2(y - r * Math.sin(p)) + ' A' + r + ' ' + r + ' 0 ' + (Math.abs(a1 - a0) > 180 ? 1 : 0) + ' ' + (a1 > a0 ? 0 : 1) + ' ' + r2(x + r * Math.cos(q)) + ' ' + r2(y - r * Math.sin(q)) + 'Z', { fill: ask ? '#f9d3ce' : '#c4dcf5', c: c, w: 1.3 });
+  }
   /** 角の図。deg 度の角を頂点(cx,cy)からかく。arc で弧と記号 */
   function angle(deg, o) {
     o = o || {};
-    var W = o.width || 220, Hh = o.height || 150, cx = o.cx || 60, cy = o.cy || Hh - 30, r = o.r || 120;
-    var a0 = (o.start || 0) * Math.PI / 180, a1 = ((o.start || 0) + deg) * Math.PI / 180;
-    var b = line(cx, cy, cx + r * Math.cos(a0), cy - r * Math.sin(a0), { w: 2 }) +
-      line(cx, cy, cx + r * Math.cos(a1), cy - r * Math.sin(a1), { w: 2 });
-    var ar = 22, large = deg > 180 ? 1 : 0;
-    b += path('M' + (cx + ar * Math.cos(a0)) + ' ' + (cy - ar * Math.sin(a0)) + ' A' + ar + ' ' + ar + ' 0 ' + large + ' 0 ' + (cx + ar * Math.cos(a1)) + ' ' + (cy - ar * Math.sin(a1)), { w: 1.3 });
-    if (o.label) { var am = (a0 + a1) / 2; b += text(cx + 40 * Math.cos(am), cy - 40 * Math.sin(am) + 5, o.label, { bold: true }); }
+    var W = o.width || 220, Hh = o.height || 150, cx = o.cx || 60, cy = o.cy || Hh - 30, r = o.r || 120, s0 = o.start || 0;
+    var a0 = s0 * Math.PI / 180, a1 = (s0 + deg) * Math.PI / 180;
+    var b = arc(cx, cy, 24, s0, s0 + deg, true) +
+      line(cx, cy, cx + r * Math.cos(a0), cy - r * Math.sin(a0), { w: 2.8, round: 1 }) +
+      line(cx, cy, cx + r * Math.cos(a1), cy - r * Math.sin(a1), { w: 2.8, round: 1 }) + circle(cx, cy, 3, { fill: INK, w: 1 });
+    if (o.label) { var am = (a0 + a1) / 2; b += text(cx + 44 * Math.cos(am), cy - 44 * Math.sin(am) + 6, o.label, { bold: true, c: C.red, size: 17 }); }
     return svg(W, Hh, b);
   }
 
-
-  /** 時計。h 時 m 分。o = {size(既定 160), hands:false ではりなし, minutes:false で1分の目もりなし, nums:false で数字なし} */
+  /** 時計。h 時 m 分。o = {size(既定 160), hands:false ではりなし, minutes:false で1分の目もりなし, nums:false で数字なし}
+      数字は目もりの外がわ。長いはりは分の目もりまで、短いはりは目もりの手前まで。はりは数字にかからない */
+  function clockHand(S, a, kind) {   /* a は12時からの角度（ラジアン）。kind 'm' 長いはり / 'h' 短いはり */
+    var k = S / 170, c = S / 2, long = kind === 'm', len = (long ? (S < 140 ? 43.5 : 47) : 30) * k, w = (long ? 2.9 : 4.4) * k, tip = (long ? 8 : 9) * k, co = long ? '#1c4e80' : C.red;
+    function g(l, u) { return r2(c + Math.sin(a) * l + Math.cos(a) * u) + ' ' + r2(c - Math.cos(a) * l + Math.sin(a) * u); }
+    return '<path d="M' + [g(-6 * k, w * 0.7), g(0, w), g(len - tip, w * 0.72), g(len, 0), g(len - tip, -w * 0.72), g(0, -w), g(-6 * k, -w * 0.7)].join(' L') + 'Z" fill="' + co + '" stroke="' + co + '" stroke-width="1" stroke-linejoin="round"/>';
+  }
   function clock(h, m, o) {
     o = o || {};
-    var S = o.size || 160, c = S / 2, r = S / 2 - 6, b = circle(c, c, r, { w: 2.5 });
+    var S = o.size || 160, c = S / 2, k = S / 170, sm = S < 140, R = (sm ? 47.5 : 51) * k, NR = (sm ? 62.6 : 64.6) * k;   /* 小さい時計は、数字を大きめに */
+    var b = circle(c, c, r2(82 * k), { fill: '#6fa8d6', w: 1.7 }) + circle(c, c, r2(78 * k), { fill: '#fff', w: 1.3 }) + circle(c, c, r2(R), { w: 1.2 });
     for (var i = 0; i < 60; i++) {
       var a = i * Math.PI / 30, big = i % 5 === 0;
       if (!big && o.minutes === false) continue;
-      var r1 = r - (big ? 9 : 5);
-      b += line((c + r1 * Math.sin(a)).toFixed(1), (c - r1 * Math.cos(a)).toFixed(1), (c + r * Math.sin(a)).toFixed(1), (c - r * Math.cos(a)).toFixed(1), { w: big ? 2 : 1 });
+      var r1 = R - (big ? 6.5 : 3.5) * k;
+      b += line(r2(c + r1 * Math.sin(a)), r2(c - r1 * Math.cos(a)), r2(c + R * Math.sin(a)), r2(c - R * Math.cos(a)), { w: big ? 2.5 * Math.max(k, 0.7) : 1.1 });
     }
-    var nums = '';
-    if (o.nums !== false) for (var k = 1; k <= 12; k++) { var ak = k * Math.PI / 6, rn = r - Math.max(12, S * 0.135); nums += text((c + rn * Math.sin(ak)).toFixed(1), (c - rn * Math.cos(ak) + 5).toFixed(1), String(k), { size: Math.round(S / 11), bold: true }); }
-    if (o.hands !== false) {
-      var am = m * Math.PI / 30, ah = ((h % 12) + m / 60) * Math.PI / 6;
-      b += '<line x1="' + c + '" y1="' + c + '" x2="' + (c + (r - 14) * Math.sin(am)).toFixed(1) + '" y2="' + (c - (r - 14) * Math.cos(am)).toFixed(1) + '" stroke="#1a3c5e" stroke-width="3" stroke-linecap="round"/>';
-      b += '<line x1="' + c + '" y1="' + c + '" x2="' + (c + (r * 0.5) * Math.sin(ah)).toFixed(1) + '" y2="' + (c - (r * 0.5) * Math.cos(ah)).toFixed(1) + '" stroke="#c0392b" stroke-width="5" stroke-linecap="round"/>';
-    }
-    /* 数字は はりの上に、白いふちをつけて書く（はりで数字がかくれないように） */
-    if (nums) b += '<g paint-order="stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round">' + nums + '</g>';
-    b += circle(c, c, 3.5, { fill: '#222' });
+    if (o.nums !== false) for (var j = 1; j <= 12; j++) { var aj = j * Math.PI / 6, z = r2((sm ? 20 : 17) * k); b += text(r2(c + NR * Math.sin(aj)), r2(c - NR * Math.cos(aj) + z * 0.36), String(j), { size: z, bold: true }); }
+    if (o.hands !== false) b += clockHand(S, m * Math.PI / 30, 'm') + clockHand(S, ((h % 12) + m / 60) * Math.PI / 6, 'h');
+    b += circle(c, c, r2(5 * k), { fill: '#fff', w: 2 });
     return svg(S, S, b);
   }
 
@@ -776,7 +1101,7 @@ var H = (function () {
    *  o = {per: 1行のかず(5), size: 1この大きさ(30), color(maru の色), groups: [3,4] のように分けて間をあける, cross: はじめから何こに × をつけるか} */
   function objs(n, kind, o) {
     o = o || {};
-    var per = o.per || 5, sz = o.size || 30, gap = 6, col = o.color || '#1d9e75';
+    var per = o.per || 5, sz = o.size || 30, gap = 6, col = o.color || '#46b58c';
     var groups = o.groups || [n], items = [], gx = 0;
     groups.forEach(function (g, gi) {
       for (var i = 0; i < g; i++) items.push({ x: gx + (i % per) * (sz + gap), y: Math.floor(i / per) * (sz + gap) });
@@ -785,30 +1110,20 @@ var H = (function () {
     var W = Math.max(gx, sz) + 4, rows = 0; items.forEach(function (it) { rows = Math.max(rows, it.y); });
     var Hh = rows + sz + 4, b = '';
     items.forEach(function (it, idx) {
-      var x = it.x + 2 + sz / 2, y = it.y + 2 + sz / 2, r = sz / 2 - 2;
-      b += objShape(kind, x, y, r, col);
-      if (o.cross && idx < o.cross) b += line(x - r, y - r, x + r, y + r, { c: '#c0392b', w: 2.5 }) + line(x + r, y - r, x - r, y + r, { c: '#c0392b', w: 2.5 });
+      var x = it.x + 2 + sz / 2, y = it.y + 2 + sz / 2, r = sz / 2 - 1;
+      b += objShape(kind, x, y, sz / 2, col);
+      if (o.cross && idx < o.cross) b += cross(x, y, r);
     });
     return svg(Math.ceil(W), Math.ceil(Hh), b);
   }
-  function objShape(kind, x, y, r, col) {
-    var f = function (v) { return (+v).toFixed(1); };
-    switch (kind) {
-      case 'hana': {
-        var b = ''; for (var i = 0; i < 5; i++) { var a = i * 2 * Math.PI / 5; b += circle(f(x + r * 0.5 * Math.sin(a)), f(y - r * 0.5 * Math.cos(a)), f(r * 0.45), { fill: '#f6b5c8', c: '#c2577a', w: 1 }); }
-        return b + circle(x, y, f(r * 0.3), { fill: '#f5c542', c: '#b8860b', w: 1 });
-      }
-      case 'ringo': return circle(x, f(y + r * 0.1), f(r * 0.85), { fill: '#e74c3c', c: '#a93226', w: 1.2 }) + line(x, f(y - r * 0.7), f(x + r * 0.15), f(y - r), { c: '#6d4c41', w: 2 });
-      case 'hoshi': { var pts = []; for (var k = 0; k < 10; k++) { var a2 = k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; pts.push([f(x + rr * Math.sin(a2)), f(y - rr * Math.cos(a2))]); } return poly(pts, { fill: '#f5c542', c: '#b8860b', w: 1.2 }); }
-      case 'sankaku': return poly([[x, f(y - r)], [f(x + r * 0.95), f(y + r * 0.75)], [f(x - r * 0.95), f(y + r * 0.75)]], { fill: '#85c1e9', c: '#1f618d', w: 1.2 });
-      case 'shikaku': return rect(f(x - r * 0.85), f(y - r * 0.85), f(r * 1.7), f(r * 1.7), { fill: '#f9e79f', c: '#b7950b', w: 1.2 });
-      case 'block': return rect(f(x - r), f(y - r), f(r * 2), f(r * 2), { fill: '#aed6f1', c: '#1f618d', w: 1.2 });
-      case 'tori': return path('M' + f(x - r) + ' ' + f(y) + ' q' + f(r) + ' ' + f(-r * 1.2) + ' ' + f(r * 1.6) + ' ' + f(-r * 0.2) + ' l' + f(r * 0.4) + ' ' + f(-r * 0.1) + ' l' + f(-r * 0.3) + ' ' + f(r * 0.35) + ' q' + f(-r * 0.6) + ' ' + f(r * 0.9) + ' ' + f(-r * 1.7) + ' ' + f(r * 0.4) + ' z', { fill: '#f7dc6f', c: '#9a7d0a', w: 1.2 }) + circle(f(x + r * 0.35), f(y - r * 0.45), 1.6, { fill: '#222', c: '#222', w: 0.5 });
-      case 'sakana': return path('M' + f(x - r * 0.6) + ' ' + f(y) + ' q' + f(r * 0.7) + ' ' + f(-r * 0.8) + ' ' + f(r * 1.5) + ' 0 q' + f(-r * 0.8) + ' ' + f(r * 0.8) + ' ' + f(-r * 1.5) + ' 0 z M' + f(x - r * 0.6) + ' ' + f(y) + ' l' + f(-r * 0.4) + ' ' + f(-r * 0.4) + ' v' + f(r * 0.8) + ' z', { fill: '#85c1e9', c: '#1f618d', w: 1.2 }) + circle(f(x + r * 0.5), f(y - r * 0.1), 1.6, { fill: '#222', c: '#222', w: 0.5 });
-      case 'kuruma': return rect(f(x - r), f(y - r * 0.2), f(r * 2), f(r * 0.7), { fill: '#e74c3c', c: '#922b21', w: 1.2 }) + rect(f(x - r * 0.55), f(y - r * 0.65), f(r * 1.1), f(r * 0.45), { fill: '#f5b7b1', c: '#922b21', w: 1.2 }) + circle(f(x - r * 0.55), f(y + r * 0.6), f(r * 0.25), { fill: '#333', c: '#333' }) + circle(f(x + r * 0.55), f(y + r * 0.6), f(r * 0.25), { fill: '#333', c: '#333' });
-      default: return circle(x, y, f(r * 0.85), { fill: col, c: col });
-    }
+  /** 絵の上の ×（白いふちつきの赤。白黒でも絵にまぎれない） */
+  function cross(x, y, r) {
+    var sw = r < 20 ? 2.3 : 2.8; r *= 0.88;   /* 下の絵がかくれないように細く */
+    var d = 'M' + r2(x - r) + ' ' + r2(y - r) + ' L' + r2(x + r) + ' ' + r2(y + r) + ' M' + r2(x + r) + ' ' + r2(y - r) + ' L' + r2(x - r) + ' ' + r2(y + r);
+    return '<path d="' + d + '" stroke="#fff" stroke-width="' + (sw + 1.6) + '" stroke-linecap="round" fill="none"/><path d="' + d + '" stroke="#b3261e" stroke-width="' + sw + '" stroke-linecap="round" fill="none"/>';
   }
+  /** 絵を1つ。r は大きさの半分 */
+  function objShape(kind, x, y, r, c) { return ART.put(ART.O[kind] ? ART.O[kind]() : ART.maru(c || '#46b58c'), r2(x), r2(y), r2(r * 2.08)); }
 
   /** 解答らん：□（文字を入れるわく） */
   function box(w) { return '<span class="bx" style="min-width:' + (w || 3) + 'em"></span>'; }
@@ -817,7 +1132,7 @@ var H = (function () {
     esc: esc, frac: frac, mixed: mixed, dec: dec, calc: calc, fromScaled: fromScaled, parseDec: parseDec,
     grid: grid, colAddSub: colAddSub, colMul: colMul, longDiv: longDiv,
     svg: svg, line: line, text: text, rect: rect, circle: circle, poly: poly, path: path,
-    numberLine: numberLine, graph: graph, angle: angle, box: box, clock: clock, objs: objs,
+    numberLine: numberLine, graph: graph, angle: angle, box: box, clock: clock, clockHand: clockHand, objs: objs, objShape: objShape, cross: cross, arc: arc, tw: tw, C: C,
   };
 })();
 
@@ -1438,17 +1753,17 @@ var QR = (function () {
   /** ○のならび。rows は文字列（a=青の○、b=だいだいの○、.=なし）。vline/hline で点線 */
   function dotFig(rows, o) {
     o = o || {};
-    var c = 22, cols = 0, b = '';
+    var c = 23, cols = 0, b = '';
     rows.forEach(function (r) { cols = Math.max(cols, r.length); });
     rows.forEach(function (r, i) {
       for (var j = 0; j < r.length; j++) {
         var x = 4 + c * j + c / 2, y = 4 + c * i + c / 2;
-        if (r[j] === 'a') b += H.circle(x, y, 8, { fill: '#5b8fd6', c: '#1a3c5e', w: 1 });
-        else if (r[j] === 'b') b += H.circle(x, y, 8, { fill: '#f0a04b', c: '#a0522d', w: 1 });
+        if (r[j] === 'a') b += H.circle(x, y, 8.8, { fill: '#8cc6ef', w: 1.5 });
+        else if (r[j] === 'b') b += H.circle(x, y, 8.8, { fill: '#fbc27a', w: 1.5 }) + H.circle(x, y, 2.2, { fill: H.C.ink, w: 0.8 });
       }
     });
-    if (o.vline != null) b += H.line(4 + c * o.vline, 0, 4 + c * o.vline, rows.length * c + 8, { c: '#c0392b', w: 1.5, dash: '4 3' });
-    if (o.hline != null) b += H.line(0, 4 + c * o.hline, cols * c + 8, 4 + c * o.hline, { c: '#c0392b', w: 1.5, dash: '4 3' });
+    if (o.vline != null) b += H.line(4 + c * o.vline, 0, 4 + c * o.vline, rows.length * c + 8, { c: H.C.red, w: 1.6, dash: '4 3' });
+    if (o.hline != null) b += H.line(0, 4 + c * o.hline, cols * c + 8, 4 + c * o.hline, { c: H.C.red, w: 1.6, dash: '4 3' });
     return H.svg(cols * c + 8, rows.length * c + 8, b);
   }
   function rep(ch, n) { return new Array(n + 1).join(ch); }
@@ -2007,30 +2322,27 @@ var QR = (function () {
   var THINGS = [['あめ', 'こ'], ['クッキー', 'こ'], ['えんぴつ', '本'], ['みかん', 'こ'], ['色紙', 'まい'], ['シール', 'まい']];
   /** かこみの図：b こ（皿やかこみ）に c こずつ */
   function grpFig(b, c, kind) {
-    var cols = Math.min(c, 3), rows = Math.ceil(c / 3), cell = 18, bw = cols * cell + 12, bh = rows * cell + 12, gap = 10, s = '';
+    var cols = Math.min(c, 3), rows = Math.ceil(c / 3), cell = 19, bw = Math.max(cols, 2) * cell + 11, bh = rows * cell + 12, gap = 8, s = '';
+    bw = cols * cell + 11;
     for (var i = 0; i < b; i++) {
-      var x0 = 2 + i * (bw + gap);
-      s += kind === 'sara' ? '<ellipse cx="' + (x0 + bw / 2) + '" cy="' + (2 + bh / 2) + '" rx="' + (bw / 2) + '" ry="' + (bh / 2 + 2) + '" fill="#fdf6e3" stroke="#8a6d3b" stroke-width="1.3"/>'
-        : '<rect x="' + x0 + '" y="2" width="' + bw + '" height="' + bh + '" rx="8" fill="none" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 3"/>';
-      for (var k = 0; k < c; k++) s += H.circle(x0 + 6 + cell * (k % 3) + cell / 2, 2 + 6 + cell * Math.floor(k / 3) + cell / 2, 6.5, { fill: '#e74c3c', c: '#a93226', w: 1 });
+      var x0 = 5 + i * (bw + gap), y0 = 5;
+      s += kind === 'sara' ? '<ellipse cx="' + (x0 + bw / 2) + '" cy="' + (y0 + bh / 2 + 1) + '" rx="' + (bw / 2 + 2) + '" ry="' + (bh / 2 + 3) + '" fill="#e9eef2" stroke="' + H.C.ink + '" stroke-width="2.2"/><ellipse cx="' + (x0 + bw / 2) + '" cy="' + (y0 + bh / 2 + 1) + '" rx="' + (bw / 2 - 1.6) + '" ry="' + (bh / 2 - 1) + '" fill="#fff" stroke="#b9c3cb" stroke-width="1"/>'
+        : '<rect x="' + x0 + '" y="' + y0 + '" width="' + bw + '" height="' + bh + '" rx="10" fill="#fff" stroke="' + H.C.red + '" stroke-width="2.2" stroke-dasharray="6 4"/>';
+      for (var k = 0; k < c; k++) s += ART.put(ART.F['いちご'](), x0 + 5.5 + cell * (k % 3) + cell / 2, y0 + 6 + cell * Math.floor(k / 3) + cell / 2, 18.5);
     }
-    return H.svg(b * (bw + gap) - gap + 4, bh + 8, s);
+    return H.svg(b * (bw + gap) - gap + 10, bh + 12, s);
   }
   /** テープ図。parts 等分（1つ分が□）か、each cm ずつ（何本とれるか） */
   function tapeFig(total, o) {
-    var L = 20, W = 280, y = 36, hgt = 28, b = '';
-    b += H.rect(L, y, W, hgt, { fill: '#eaf4fb', c: '#1a3c5e' });
-    b += H.path('M' + L + ' ' + (y - 6) + ' v-8 H' + (L + W) + ' v8', { w: 1.2 }) + H.text(L + W / 2, y - 18, total + ' cm', { size: 16, bold: true });
-    if (o.parts) {
-      var pw = W / o.parts;
-      for (var i = 1; i < o.parts; i++) b += H.line((L + pw * i).toFixed(1), y, (L + pw * i).toFixed(1), y + hgt, { w: 1.3 });
-      b += H.path('M' + L + ' ' + (y + hgt + 6) + ' v8 H' + (L + pw).toFixed(1) + ' v-8', { w: 1.2 }) + H.text((L + pw / 2).toFixed(1), y + hgt + 32, '□ cm', { size: 16, bold: true, c: '#c0392b' });
-    } else {
-      var ew = W * o.each / total;
-      b += H.line((L + ew).toFixed(1), y, (L + ew).toFixed(1), y + hgt, { w: 1.3 });
-      b += H.path('M' + L + ' ' + (y + hgt + 6) + ' v8 H' + (L + ew).toFixed(1) + ' v-8', { w: 1.2 }) + H.text(Math.max(L + ew / 2, 40).toFixed(1), y + hgt + 32, o.each + ' cm', { size: 16, bold: true });
-    }
-    return H.svg(L * 2 + W, y + hgt + 42, b);
+    var L = 16, W = 270, y = 34, hgt = 28, b = '';
+    var ew = o.parts ? W / o.parts : W * o.each / total, lab = o.parts ? '□ cm' : o.each + ' cm', red = o.parts ? H.C.red : H.C.ink;
+    b += H.rect(L, y, W, hgt, { fill: H.C.fill, w: 0 }) + H.rect(L, y, +ew.toFixed(1), hgt, { fill: H.C.fill2, w: 0 });
+    if (o.parts) for (var i = 1; i < o.parts; i++) b += H.line((L + ew * i).toFixed(1), y, (L + ew * i).toFixed(1), y + hgt, { w: 1.4 });
+    else b += H.line((L + ew).toFixed(1), y, (L + ew).toFixed(1), y + hgt, { w: 1.4 });
+    b += H.rect(L, y, W, hgt, { w: 2.2 });
+    b += H.path('M' + L + ' ' + (y - 5) + ' v-6 H' + (L + W) + ' v6', { w: 1.4 }) + H.text(L + W / 2, y - 16, total + ' cm', { size: 17, bold: true });
+    b += H.path('M' + L + ' ' + (y + hgt + 5) + ' v6 H' + (L + ew).toFixed(1) + ' v-6', { w: 1.4, c: red }) + H.text(Math.max(L + ew / 2, H.tw(lab, 17) / 2 + 2).toFixed(1), y + hgt + 28, lab, { size: 17, bold: true, c: red });
+    return H.svg(L * 2 + W, y + hgt + 34, b);
   }
 
   GEN.unit({
@@ -2590,43 +2902,63 @@ var QR = (function () {
   /** まきじゃくのめもりの文字（cm の数） */
   function mlab(v) { return v === 0 ? '0' : mStr(v); }
 
+  function placeArt(n) {
+    var K = H.C.ink, w = 1.9;
+    function p(d, f, sw) { return ZU.P(d, f || 'none', sw || w, K); }
+    var S = {
+      '家': function () { return p('M-14 -3 V19 H14 V-3', '#fdf1d6') + p('M-20 0 L0 -19 L20 0Z', '#e2574c') + p('M-3 19 V6 H6 V19', '#c98f56') + p('M-11 4 H-6 V10 H-11Z', '#bfe3f7', 1.4); },
+      '学校': function () { return p('M-21 -3 H21 V19 H-21Z', '#fdf1d6') + p('M-7 19 V-14 H7 V19Z', '#fbe0ae') + p('M-9 -14 H9 L0 -21Z', '#e2574c') + ART.e(0, -6, 4.2, 4.2, '#fff', 0, 1.4) + p('M0 -8.4 V-6 H2', 'none', 1.2) + p('M-3.4 19 V8 H3.4 V19', '#c98f56', 1.5) + p('M-18 2 h7 v5 h-7z M11 2 h7 v5 h-7z M-18 11 h7 v5 h-7z M11 11 h7 v5 h-7z', '#bfe3f7', 1.3); },
+      '駅': function () { return p('M-9 14 L-14 20 M9 14 L14 20 M-12 18 H12', 'none', 2) + p('M-14 -11 Q-14 -19 -6 -19 H6 Q14 -19 14 -11 V9 Q14 14 9 14 H-9 Q-14 14 -14 9Z', '#8fd0a0') + p('M-10 -11 H10 V0 H-10Z', '#d8eefb', 1.5) + p('M0 -11 V0', 'none', 1.4) + ART.e(-8, 7, 2.5, 2.5, '#ffe27a', 0, 1.3) + ART.e(8, 7, 2.5, 2.5, '#ffe27a', 0, 1.3); },
+      '公園': function () { return p('M-17 -21 H18 Q22 -21 22 -17 V16 Q22 20 18 20 H-19 Q-23 20 -23 16 V-17 Q-23 -21 -19 -21Z', '#e6f4dc', 1.5) + p('M-23 14 H22', 'none', 1.2) + p('M-12 17 V2 h5 V17Z', '#b97f4b') + p('M-9.500 5 C-20 6 -22 -4 -17 -8 C-17 -18 -2 -18 -2 -9 C5 -6 2 5 -9.500 5Z', '#7cc08a') + p('M8 -6 V17 M4 -6 V17 M4 0 H8 M4 6 H8 M4 12 H8', 'none', 1.6) + p('M8 -6 C13 -6 12 11 19 13 V17 C10 16 10 3 8 1Z', '#ffd23f', 1.7); },
+      '図書館': function () { return p('M-19 -9 H19 V19 H-19Z', '#e9dff5') + p('M-22 -9 L0 -20 L22 -9Z', '#b79ad6') + p('M0 -1 C-4 -4 -9 -4 -13 -3 V11 C-9 10 -4 10 0 13 C4 10 9 10 13 11 V-3 C9 -4 4 -4 0 -1Z', '#fff', 1.7) + p('M0 -1 V13 M-9 1 L-4 2 M-9 5 L-4 6 M9 1 L4 2 M9 5 L4 6', 'none', 1.2); },
+      '店': function () { return p('M-17 -4 V19 H17 V-4', '#fdf1d6') + p('M-16 -18 H16 L21 -5 H-21Z', '#fff') + ZU.N('M-16 -18 H-9.600 L-12.600 -5 H-21Z M-3.200 -18 H3.200 L4.200 -5 H-4.200Z M9.600 -18 H16 L21 -5 H12.600Z', '#e2574c') + p('M-16 -18 H16 L21 -5 H-21Z') + p('M-21 -5 q4.200 7 8.400 0 q4.200 7 8.400 0 q4.200 7 8.400 0 q4.200 7 8.400 0 q4.200 7 8.400 0', '#fff', 1.6) + p('M-12 4 H1 V13 H-12Z', '#bfe3f7', 1.5) + p('M5 19 V4 H12 V19', '#c98f56', 1.5); },
+      '病院': function () { return p('M-17 -18 H17 V19 H-17Z', '#fff') + p('M-2.800 -15 H2.800 V-10.800 H7 V-5.200 H2.800 V-1 H-2.800 V-5.200 H-7 V-10.800 H-2.800Z', '#5fb08a', 1.5) + p('M-13 3 h6 v5 h-6z M7 3 h6 v5 h-6z M-13 11 h6 v5 h-6z M7 11 h6 v5 h-6z', '#bfe3f7', 1.3) + p('M-3.800 19 V6 H3.800 V19', '#c9d3da', 1.5); },
+      '神社': function () { return p('M-17 -10 H17 V20 H-17Z', '#e6f4dc', 1.5) + p('M-13 -8 H-8 V19 H-13Z M8 -8 H13 V19 H8Z', '#e2574c') + p('M-16 -3 H16 V2 H-16Z', '#e2574c') + p('M-2.500 -11 H2.500 V-3 H-2.500Z', '#ffd23f', 1.4) + p('M-22 -19 Q0 -13 22 -19 L20 -11 Q0 -8 -20 -11Z', '#e2574c'); }
+    };
+    return S[n]();
+  }
   /** まきじゃくの a cm〜b cm のところ。arrows: [{v, s}] */
   function tapeFig(a, b, arrows) {
-    var W = 560, x0 = 56, x1 = 504, y = 46, h = 44;
+    var W = 600, x0 = 63, x1 = 535, y = 42, h = 48, e0 = 6, e1 = 594;
     function X(v) { return x0 + (x1 - x0) * (v - a) / (b - a); }
-    var s = H.rect(x0 - 34, y, x1 - x0 + 68, h, { fill: '#ffe680', c: '#8a6d00', w: 1.5 });
+    var s = H.path('M' + e0 + ' ' + y + ' H' + e1 + ' l-5 8 l5 8 l-5 8 l5 8 l-5 8 l5 8 H' + e0 + ' l5 -8 l-5 -8 l5 -8 l-5 -8 l5 -8 Z', { fill: '#ffe27a', w: 2.2 });
     for (var v = a; v <= b; v++) {
-      var l = v % 10 === 0 ? 26 : v % 5 === 0 ? 17 : 10;
-      s += H.line(X(v).toFixed(1), y, X(v).toFixed(1), y + l, { w: v % 10 === 0 ? 1.8 : 1 });
-      if (v % 10 === 0) s += H.text(X(v).toFixed(1), y + h - 4, mlab(v), { size: 13 });
+      var l = v % 10 === 0 ? 25 : v % 5 === 0 ? 18 : 11;
+      s += H.line(X(v).toFixed(1), y, X(v).toFixed(1), y + l, { w: v % 10 === 0 ? 2.1 : v % 5 === 0 ? 1.5 : 1.1 });
+      if (v % 10 === 0) s += H.text(X(v).toFixed(1), y + h - 6, mlab(v), { size: 16, bold: true });
     }
     arrows.forEach(function (ar) {
       var x = X(ar.v).toFixed(1);
-      s += H.text(x, y - 26, ar.s, { size: 16, bold: true, c: RED });
-      s += H.path('M' + x + ' ' + (y - 2) + ' l-6 -12 h12 z', { fill: RED, c: RED, w: 1 });
-      s += H.line(x, y - 20, x, y - 13, { c: RED, w: 2 });
+      s += H.text(x, y - 25, ar.s, { size: 18, bold: true, c: RED });
+      s += H.path('M' + x + ' ' + (y - 2) + ' l-7 -12 h14 z', { fill: RED, c: RED, w: 1 }) + H.line(x, y - 20, x, y - 12, { c: RED, w: 2.4 });
     });
-    return H.svg(W, y + h + 8, s);
+    return H.svg(W, y + h + 5, s);
   }
 
   /** 道の地図。places: [{n, x, y}]（0〜1）、roads: [[i, j, 文字]]、straight: [i, j, 文字]（点線） */
   function mapFig(places, roads, straight, Hh) {
-    var W = 460; Hh = Hh || 200;
-    var L = 60, Rr = W - 60, T = 26, B = Hh - 26;
-    var P = places.map(function (p) { return [L + (Rr - L) * p.x, T + (B - T) * p.y]; });
-    var s = '';
-    roads.forEach(function (r) { s += H.line(P[r[0]][0], P[r[0]][1], P[r[1]][0], P[r[1]][1], { c: '#c8c8c8', w: 12 }); });
-    if (straight) s += H.line(P[straight[0]][0], P[straight[0]][1], P[straight[1]][0], P[straight[1]][1], { c: RED, w: 2, dash: '6 5' });
+    var W = 460, four = places.length > 3, L = 54, Rr = W - 54, T = 18, D = four ? 152 : 129;
+    Hh = four ? 188 : 182;
+    var P = places.map(function (p) { return [L + (Rr - L) * p.x, T + D * p.y]; });
+    var s = '', G = [W / 2, four ? T + D / 2 : T + D * 0.7];
+    roads.forEach(function (r) { s += H.line(P[r[0]][0], P[r[0]][1], P[r[1]][0], P[r[1]][1], { w: 16.5, round: 1 }); });
+    roads.forEach(function (r) { s += H.line(P[r[0]][0], P[r[0]][1], P[r[1]][0], P[r[1]][1], { c: '#cfd3d7', w: 12, round: 1 }); });
+    if (straight) s += H.line(P[straight[0]][0], P[straight[0]][1], P[straight[1]][0], P[straight[1]][1], { c: BLUE, w: 2.4, dash: '8 6' });
     roads.forEach(function (r) {
       if (!r[2]) return;
-      var x = (P[r[0]][0] + P[r[1]][0]) / 2, y = (P[r[0]][1] + P[r[1]][1]) / 2;
-      s += tag(x, y, r[2]);
+      var p = P[r[0]], q = P[r[1]], u = places[r[0]].x === 0.5 ? 0.6 : 0.4, mx = p[0] + (q[0] - p[0]) * u, my = p[1] + (q[1] - p[1]) * u, l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / l, ny = (q[0] - p[0]) / l;
+      if (nx * (mx - G[0]) + ny * (my - G[1]) < 0) { nx = -nx; ny = -ny; }
+      var ask = r[2] === '？', z = ask ? 21 : 18, off = Math.abs(nx) * tw(r[2], z) / 2 + Math.abs(ny) * z * 0.37 + (four ? 14 : 17);
+      s += H.text((mx + nx * off).toFixed(1), (my + ny * off + z * 0.36).toFixed(1), r[2], { size: z, bold: true, c: ask ? RED : H.C.ink });
     });
     if (straight && straight[2]) {
-      var xs = (P[straight[0]][0] + P[straight[1]][0]) / 2, ys = (P[straight[0]][1] + P[straight[1]][1]) / 2;
-      s += tag(xs, ys, straight[2], { c: RED, tc: RED });
+      var xs = (P[straight[0]][0] + P[straight[1]][0]) / 2, ys = P[straight[0]][1];
+      s += H.text(xs, ys + (four ? -9 : 22), straight[2], { size: 18, bold: true, c: BLUE });
     }
-    places.forEach(function (p, i) { s += tag(P[i][0], P[i][1], p.n, { size: 14, fill: '#eaf2fb', c: BLUE, bold: true }); });
+    places.forEach(function (p, i) {
+      var x = P[i][0], y = P[i][1], side = p.x === 0.5;
+      s += ART.put(placeArt(p.n), x, y, 100) + (side ? H.text(x + 27, y + (p.y > 0.5 ? 14 : -1), p.n, { size: 17, bold: true, anchor: 'start', halo: true }) : H.text(x, y + 38, p.n, { size: 17, bold: true, halo: true }));
+    });
     return H.svg(W, Hh, s);
   }
   var PLACES = ['家', '学校', '駅', '公園', '図書館', '店', '病院', '神社'];
@@ -3879,7 +4211,7 @@ var QR = (function () {
   function unit(u) {
     u.topics.forEach(function (tp) {
       var mk = tp.make;
-      tp.make = function (R, lv) { var p = mk.call(tp, R, lv); if (p.fig && sizeOf(p.fig)[0] >= 400) p.wide = true; return p; };
+      tp.make = function (R, lv) { var p = mk.call(tp, R, lv); if (p.fig && (sizeOf(p.fig)[0] >= 400 || /^<svg class="fig wd"/.test(p.fig))) p.wide = true; return p; };
     });
     GEN.unit(u);
   }
@@ -3895,18 +4227,31 @@ var QR = (function () {
   function fk(n, d) { return n + '/' + d; }
 
   /* ================= 図の部品 ================= */
-  var BLUE = '#1a5fa0', RED = '#c0392b', GREEN = '#1d8a5a', ORANGE = '#d35400', WATER = '#9cc9f0';
+  var BLUE = '#1a5fa0', RED = '#c0392b', GREEN = '#1d8a5a', ORANGE = '#d35400';
   function pt(cx, cy, r, deg) { var t = deg * Math.PI / 180; return [cx + r * Math.cos(t), cy - r * Math.sin(t)]; }
-  function segLab(p0, p1, s, col, off, t) {
-    t = t == null ? 0.5 : t;
-    var mx = p0[0] + (p1[0] - p0[0]) * t, my = p0[1] + (p1[1] - p0[1]) * t, dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.sqrt(dx * dx + dy * dy) || 1;
-    var nx = -dy / L, ny = dx / L; off = off == null ? 13 : off;
-    return H.text(f1(mx + nx * off), f1(my + ny * off + 5), s, { c: col, bold: true, size: 14 });
+  function putLab(p0, p1, s, z, obs, o) {
+    o = o || {};
+    var dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / L, ny = dx / L, hw = H.tw(s, z) / 2 + (/m$/.test(s) ? 2.5 : 0), hh = z * 0.38, best = null;
+    (o.ts || [0.5, 0.44, 0.56, 0.38, 0.62, 0.32, 0.68, 0.74, 0.8]).forEach(function (t) {
+      [1, -1].forEach(function (sd) {
+        var off = Math.abs(nx) * hw + Math.abs(ny) * hh + (o.g || 4.5), x = p0[0] + dx * t + nx * sd * off, y = p0[1] + dy * t + ny * sd * off, d = 9;
+        if (o.left && nx * sd > 0) return;
+        obs.forEach(function (q) { var ex = Math.max(Math.abs(q[0] - x) - hw, 0), ey = Math.max(Math.abs(q[1] - y) - hh, 0); d = Math.min(d, Math.sqrt(ex * ex + ey * ey)); });
+        var sc = Math.min(d, 6) - Math.abs(t - 0.5) * 4;
+        if (!best || sc > best[0]) best = [sc, x, y, d];
+      });
+    });
+    if (typeof LABLOG !== 'undefined') LABLOG.push([s, best[3]]);
+    var bx = best;
+    for (var i = -3; i <= 3; i++) for (var j = -2; j <= 2; j++) obs.push([bx[1] + hw * i / 3, bx[2] + hh * j / 2]);
+    return H.text((+bx[1]).toFixed(1), (bx[2] + z * 0.36).toFixed(1), s, { size: z, bold: o.bold !== false, c: o.c, halo: true });
   }
+  function segPts(p, q) { var n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 3) || 1, r = []; for (var i = 0; i <= n; i++) r.push([p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n]); return r; }
+  function cirPts(cx, cy, r) { var a = []; for (var i = 0; i < 120; i++) a.push([cx + r * Math.cos(i * Math.PI / 60), cy + r * Math.sin(i * Math.PI / 60)]); return a; }
   /** 円。segs: [{k:'r'|'d'|'ch'|'in', a, a2, dx, dy, lab, col}]、pts: [{a, lab}]、clab: 中心の名前 */
   function circFig(o) {
-    var r = o.r || 70, W = o.W || 210, cx = W / 2, cy = r + 18, Hh = 2 * r + 36;
-    var b = H.circle(cx, cy, r, { w: 2 });
+    var r = o.r || (o.tri ? 63 : 70), W = o.tri ? 236 : o.W || 210, edge = !!(o.pts || o.tri), my = o.triLab ? 25 : edge ? 20 : 5, cx = W / 2, cy = r + my, Hh = 2 * r + 2 * my, INK = H.C.ink;
+    var b = H.circle(cx, cy, r, { w: 2.2, fill: '#fbfdff' }), obs = cirPts(cx, cy, r), labs = [];
     (o.segs || []).forEach(function (s) {
       var p0, p1, col = s.col || BLUE;
       if (s.k === 'r') { p0 = [cx, cy]; p1 = pt(cx, cy, r, s.a); }
@@ -3917,164 +4262,189 @@ var QR = (function () {
         var t = s.a * Math.PI / 180, ux = Math.cos(t), uy = -Math.sin(t);
         var ox = p0[0] - cx, oy = p0[1] - cy, B = ox * ux + oy * uy, C = ox * ox + oy * oy - r * r, tt = -B + Math.sqrt(B * B - C);
         p1 = [p0[0] + tt * ux, p0[1] + tt * uy];
-        b += H.circle(f1(p0[0]), f1(p0[1]), 2.5, { fill: col, c: col });
+        b += H.circle(f1(p0[0]), f1(p0[1]), 2.8, { fill: col, c: col });
       }
-      b += H.line(f1(p0[0]), f1(p0[1]), f1(p1[0]), f1(p1[1]), { c: col, w: 2.5 });
-      if (s.lab) b += segLab(p0, p1, s.lab, col, s.off, s.t != null ? s.t : s.k === 'd' ? 0.8 : 0.5);
+      b += H.line(f1(p0[0]), f1(p0[1]), f1(p1[0]), f1(p1[1]), { c: col, w: 2.8, round: 1 });
+      obs = obs.concat(segPts(p0, p1));
+      if (s.lab) labs.push([p0, p1, s.lab, col, s.k === 'd' ? [0.75, 0.25, 0.7, 0.3, 0.8, 0.2] : null]);
     });
+    if (o.center !== false) for (var c0 = 0; c0 < 8; c0++) obs.push([cx + 5 * Math.cos(c0 * Math.PI / 4), cy + 5 * Math.sin(c0 * Math.PI / 4)]);
     if (o.tri) {   // 中心とまわりの2点をむすぶ三角形
       var A = [cx, cy], B2 = pt(cx, cy, r, o.tri[0]), C2 = pt(cx, cy, r, o.tri[1]);
-      b += H.poly([A, B2, C2].map(function (p) { return [f1(p[0]), f1(p[1])]; }), { c: BLUE, w: 2.2, fill: 'rgba(26,95,160,0.08)' });
-      var q1 = pt(cx, cy, r + 13, o.tri[0]), q2 = pt(cx, cy, r + 13, o.tri[1]);
-      b += H.text(f1(q1[0]), f1(q1[1] + 5), 'イ', { bold: true }) + H.text(f1(q2[0]), f1(q2[1] + 5), 'ウ', { bold: true });
-      if (o.triLab) b += segLab(B2, C2, o.triLab, RED, -14);
+      b += H.poly([A, B2, C2].map(function (p) { return [f1(p[0]), f1(p[1])]; }), { c: INK, w: 2.2, fill: H.C.fill });
+      obs = obs.concat(segPts(A, B2), segPts(B2, C2), segPts(C2, A));
+      var q1 = pt(cx, cy, r + 14, o.tri[0]), q2 = pt(cx, cy, r + 14, o.tri[1]);
+      b += H.text(f1(q1[0]), f1(q1[1] + 6), 'イ', { bold: true, size: 17 }) + H.text(f1(q2[0]), f1(q2[1] + 6), 'ウ', { bold: true, size: 17 });
+      if (o.triLab) {   // イウの長さは円の外に書き、点線でむすぶ
+        var am = (o.tri[0] + o.tri[1]) / 2, u = pt(0, 0, 1, am), hw = H.tw(o.triLab, 17) / 2 + 3, dd = r, lx = cx + u[0] * dd, ly = cy + u[1] * dd, cm = [(B2[0] + C2[0]) / 2, (B2[1] + C2[1]) / 2], ce = pt(cx, cy, r + 5, am);
+        while (Math.hypot(Math.max(Math.abs(lx - cx) - hw, 0), Math.max(Math.abs(ly - cy) - 6.5, 0)) < r + 5) { dd += 1; lx = cx + u[0] * dd; ly = cy + u[1] * dd; }
+        b += H.line(f1(cm[0]), f1(cm[1]), f1(ce[0]), f1(ce[1]), { c: BLUE, w: 1.3, dash: '2 3' }) + H.text(f1(lx), f1(ly + 6), o.triLab, { c: BLUE, bold: true, size: 17 });
+      }
     }
-    if (o.center !== false) b += H.circle(cx, cy, 3.5, { fill: '#222' });
-    if (o.clab && o.tri) { var lp = pt(cx, cy, 17, (o.tri[0] + o.tri[1]) / 2 + 180); b += H.text(f1(lp[0]), f1(lp[1] + 5), o.clab, { bold: true }); }
-    else if (o.clab) b += H.text(cx + (o.clabDx || -14), cy + (o.clabDy || 18), o.clab, { bold: true });
+    labs.forEach(function (l) { b += putLab(l[0], l[1], l[2], 17, obs, { c: l[3], ts: l[4] || undefined }); });
+    if (o.center !== false) b += H.circle(cx, cy, 3.6, { fill: INK });
+    if (o.clab && o.tri) { var lp = pt(cx, cy, 18, (o.tri[0] + o.tri[1]) / 2 + 180); b += H.text(f1(lp[0]), f1(lp[1] + 6), o.clab, { bold: true, size: 17 }); }
+    else if (o.clab) b += H.text(cx + (o.clabDx || -15), cy + (o.clabDy || 19), o.clab, { bold: true, size: 17 });
     (o.pts || []).forEach(function (p) {
-      var q = pt(cx, cy, r, p.a), q2 = pt(cx, cy, r + 14, p.a);
-      b += H.circle(f1(q[0]), f1(q[1]), 3.5, { fill: RED, c: RED }) + H.text(f1(q2[0]), f1(q2[1] + 5), p.lab, { bold: true });
+      var q = pt(cx, cy, r, p.a), q2 = pt(cx, cy, r + 16, p.a);
+      b += H.circle(f1(q[0]), f1(q[1]), 3.6, { fill: INK }) + H.text(f1(q2[0]), f1(q2[1] + 6), p.lab, { bold: true, size: 17 });
     });
     return H.svg(W, Hh, b);
   }
+  function ballArt(cx, cy, r, f, sh) {
+    return H.circle(f1(cx), f1(cy), f1(r), { fill: f, w: 0 }) + '<path d="M' + f1(cx + r * 0.72) + ' ' + f1(cy - r * 0.69) + ' A' + f1(r) + ' ' + f1(r) + ' 0 0 1 ' + f1(cx - r * 0.69) + ' ' + f1(cy + r * 0.72) + ' A' + f1(r * 1.25) + ' ' + f1(r * 1.25) + ' 0 0 0 ' + f1(cx + r * 0.72) + ' ' + f1(cy - r * 0.69) + 'Z" fill="' + sh + '"/>' +
+      '<ellipse cx="' + f1(cx - r * 0.42) + '" cy="' + f1(cy - r * 0.5) + '" rx="' + f1(r * 0.2) + '" ry="' + f1(r * 0.11) + '" fill="#fff" transform="rotate(-42 ' + f1(cx - r * 0.42) + ' ' + f1(cy - r * 0.5) + ')"/>' + H.circle(f1(cx), f1(cy), f1(r), { w: 2.1 });
+  }
+  /** 球の丸み：右下のかげと、左上の光 */
   /** 球（はんとうめいの円＋点線のだ円） */
   function sphFig(o) {
     o = o || {};
-    var r = 72, W = 220, cx = 110, cy = 92, b = '';
-    b += H.circle(cx, cy, r, { fill: '#dcebfb', w: 2 });
-    b += '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + r + '" ry="18" fill="none" stroke="#555" stroke-width="1.2" stroke-dasharray="5 4"/>';
-    if (o.rlab) { b += H.line(cx, cy, cx + r, cy, { c: RED, w: 2.5 }) + H.text(cx + r / 2, cy - 8, o.rlab, { c: RED, bold: true }); }
-    if (o.dlab) { b += H.line(cx - r, cy, cx + r, cy, { c: RED, w: 2.5 }) + H.text(cx + r / 2 + 6, cy - 8, o.dlab, { c: RED, bold: true }); }
-    if (o.ulab) { var p = pt(cx, cy, r, 60); b += H.line(cx, cy, f1(p[0]), f1(p[1]), { c: BLUE, w: 2.5 }) + segLab([cx, cy], p, o.ulab, BLUE, -14); }
-    b += H.circle(cx, cy, 3.5, { fill: '#222' });
-    if (o.clab) b += H.text(cx - 14, cy - 8, o.clab, { bold: true });
-    return H.svg(W, 186, b);
+    var r = 72, W = 200, cx = 100, cy = 77, b = ballArt(cx, cy, r, '#e2eefb', '#c3dbf2');
+    b += H.path('M' + (cx - r) + ' ' + cy + ' A' + r + ' 18 0 0 1 ' + (cx + r) + ' ' + cy, { c: H.C.hid, w: 1.3, dash: '5 4' }) + H.path('M' + (cx - r) + ' ' + cy + ' A' + r + ' 18 0 0 0 ' + (cx + r) + ' ' + cy, { c: H.C.hid, w: 1.3 });
+    if (o.rlab) { b += H.line(cx, cy, cx + r, cy, { c: BLUE, w: 2.8 }) + H.text(cx + r / 2 - 7, cy - 21, o.rlab, { c: BLUE, bold: true, size: 18 }); }
+    if (o.dlab) { b += H.line(cx - r, cy, cx + r, cy, { c: BLUE, w: 2.8 }) + H.text(cx, cy - 21, o.dlab, { c: BLUE, bold: true, size: 18 }); }
+    if (o.ulab) { var p = pt(cx, cy, r, 60); b += H.line(cx, cy, f1(p[0]), f1(p[1]), { c: BLUE, w: 2.8 }) + H.text(cx + 3, cy - 38, o.ulab, { c: BLUE, bold: true, size: 18 }); }
+    b += H.circle(cx, cy, 3.6, { fill: H.C.ink });
+    if (o.clab) b += H.text(cx - 15, cy - 1, o.clab, { bold: true, size: 18, halo: true });
+    return H.svg(W, 154, b);
   }
   /** 半分に切った球（切り口の円の半けいに名前） */
   function halfSph(lab) {
-    var r = 76, cx = 110, cy = 40, b = '';
-    b += H.path('M' + (cx - r) + ' ' + cy + ' A' + r + ' ' + r + ' 0 0 0 ' + (cx + r) + ' ' + cy, { fill: '#dcebfb', w: 2 });
-    b += '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + r + '" ry="20" fill="#bcd8f4" stroke="#222" stroke-width="1.8"/>';
-    b += H.line(cx, cy, cx + r, cy, { c: RED, w: 2.5 }) + H.text(cx + r / 2, cy - 6, lab, { c: RED, bold: true });
-    b += H.circle(cx, cy, 3.5, { fill: '#222' });
-    return H.svg(220, cy + r + 8, b);
+    var r = 76, ry = 35, cx = 100, cy = 39, b = '';
+    b += H.path('M' + (cx - r) + ' ' + cy + ' A' + r + ' ' + r + ' 0 0 0 ' + (cx + r) + ' ' + cy, { fill: '#c3dbf2', w: 2.2 });
+    b += '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + r + '" ry="' + ry + '" fill="#f3f8fd" stroke="' + H.C.ink + '" stroke-width="2.6"/>';
+    b += H.line(cx, cy, cx + r, cy, { c: BLUE, w: 2.8 }) + H.text(cx + r / 2 - 9, cy - 7, lab, { c: BLUE, bold: true, size: 17 });
+    b += H.circle(cx, cy, 3.6, { fill: H.C.ink });
+    return H.svg(200, cy + r + 5, b);
   }
+  function rulNum(x, y, s, z, room) { var k = Math.min(1, (room - 4) / H.tw(s, z)); return k > 0.98 || s.length < 2 ? H.text(f1(x), y, s, { size: z }) : '<g transform="translate(' + f1(x) + ' ' + y + ') scale(' + k.toFixed(3) + ' 1)">' + H.text(0, 0, s, { size: z }) + '</g>'; }
+  var WOOD = '#fbe6b8';
+  /** 2けたの数がとなりとくっつくときは、字の横はばだけを細くする */
   /** ものさし（cm）の上にコンパスをひらいた図 */
   function compassFig(rcm) {
-    var px = 28, x0 = 22, top = 96, W = x0 * 2 + 10 * px, b = '';
-    b += H.rect(x0 - 10, top, 10 * px + 20, 34, { fill: '#fbf3dc', c: '#9c6b30' });
+    var px = 26, x0 = 18, top = 94, W = x0 * 2 + 10 * px + 6, b = '', INK = H.C.ink;
+    b += H.rect(x0 - 12, top, 10 * px + 30, 36, { fill: WOOD, w: 2, r: 3 });
     for (var m = 0; m <= 100; m++) {
-      var x = x0 + m * px / 10, L = m % 10 === 0 ? 12 : m % 5 === 0 ? 8 : 5;
-      b += H.line(f1(x), top, f1(x), top + L, { w: m % 10 === 0 ? 1.3 : 0.7 });
-      if (m % 10 === 0) b += H.text(f1(x), top + 27, String(m / 10), { size: 11 });
+      var x = x0 + m * px / 10, L = m % 10 === 0 ? 14 : m % 5 === 0 ? 10 : 6;
+      b += H.line(f1(x), top, f1(x), top + L, { w: m % 10 === 0 ? 1.7 : 0.8 });
+      if (m % 10 === 0) b += H.text(f1(x), top + 30, String(m / 10), { size: 15, bold: true });
     }
-    var px1 = x0, px2 = x0 + rcm * px, hx = (px1 + px2) / 2, hy = 16;
-    b += H.line(hx, hy, px1, top - 1, { c: '#555', w: 3 }) + H.line(hx, hy, px2, top - 6, { c: '#555', w: 3 });
-    b += H.path('M' + (px2 - 3) + ' ' + (top - 8) + ' l3 8 l3 -8 z', { fill: ORANGE, c: ORANGE, w: 1 });
-    b += H.rect(hx - 5, hy - 12, 10, 12, { fill: '#555', c: '#555' }) + H.circle(hx, hy, 4, { fill: '#888', c: '#555' });
-    b += H.text(W - 10, top + 50, '(cm)', { size: 11, anchor: 'end' });
+    var px1 = x0, px2 = x0 + rcm * px, hx = (px1 + px2) / 2, hy = 20;
+    function leg(ax, ay, w0, w1, f) { var dx = ax - hx, dy = ay - hy, l = Math.sqrt(dx * dx + dy * dy), nx = -dy / l, ny = dx / l; return H.path('M' + f1(hx + nx * w0) + ' ' + f1(hy + ny * w0) + ' L' + f1(ax + nx * w1) + ' ' + f1(ay + ny * w1) + ' L' + f1(ax - nx * w1) + ' ' + f1(ay - ny * w1) + ' L' + f1(hx - nx * w0) + ' ' + f1(hy - ny * w0) + 'Z', { fill: f, w: 1.6 }); }
+    function on(ax, ay, t) { return [hx + (ax - hx) * t, hy + (ay - hy) * t]; }
+    var n1 = on(px1, top - 1, 0.88), n2 = on(px2, top - 1, 0.68);
+    b += H.line(f1(n1[0]), f1(n1[1]), px1, top - 1, { w: 1.8, round: 1 }) + leg(n1[0], n1[1], 4.5, 2.4, '#c9d3da');
+    /* えんぴつのしん先は、ちょうど px2 */
+    var ddx = px2 - n2[0], ddy = top - 1 - n2[1], dl = Math.sqrt(ddx * ddx + ddy * ddy), ux = ddx / dl, uy = ddy / dl, e = [px2 - ux * 8, top - 1 - uy * 8];
+    b += H.path('M' + f1(n2[0] - uy * 3.4) + ' ' + f1(n2[1] + ux * 3.4) + ' L' + f1(e[0] - uy * 3.4) + ' ' + f1(e[1] + ux * 3.4) + ' L' + f1(px2) + ' ' + (top - 1) + ' L' + f1(e[0] + uy * 3.4) + ' ' + f1(e[1] - ux * 3.4) + ' L' + f1(n2[0] + uy * 3.4) + ' ' + f1(n2[1] - ux * 3.4) + 'Z', { fill: '#f58a1f', w: 1.5 });
+    b += leg(n2[0], n2[1], 4.5, 4.2, '#c9d3da');
+    b += H.rect(f1(hx - 4), 3, 8, 13, { fill: '#8c98a3', w: 1.6, r: 2 }) + H.circle(f1(hx), hy, 6.5, { fill: '#fff', w: 1.8 }) + H.circle(f1(hx), hy, 1.6, { fill: INK, w: 0.8 });
+    b += H.text(W - 6, top + 52, '(cm)', { size: 14, anchor: 'end' });
     return H.svg(W, top + 56, b);
   }
+  function hBar(xa, xb, y, col) { return H.line(f1(xa), y, f1(xb), y, { c: col, w: 1.5 }) + H.line(f1(xa), y - 6, f1(xa), y + 6, { c: col, w: 1.5 }) + H.line(f1(xb), y - 6, f1(xb), y + 6, { c: col, w: 1.5 }); }
+  function labCol(s) { return s === '？' ? RED : BLUE; }
+  /** はしからはしまでの長さ（両はしに短い線） */
   /** 直線の上に同じ長さを n 回うつしとった図 */
   function copyFig(n, lab, total) {
-    var seg = Math.min(70, 300 / n), x0 = 20, y = 46, W = x0 * 2 + seg * n, b = '';
-    b += H.line(x0 - 8, y, x0 + seg * n + 8, y, { w: 2 });
+    var seg = Math.min(70, 256 / n), x0 = 20, y = 38, W = x0 * 2 + seg * n, b = '';
+    b += H.line(x0 - 12, y, f1(x0 + seg * n + 12), y, { w: 2.2, round: 1 });
     for (var i = 0; i <= n; i++) {
-      var x = x0 + seg * i;
-      b += H.line(f1(x), y - 6, f1(x), y + 6, { w: 1.5 });
-      if (i > 0) b += H.path('M' + f1(x - 3) + ' ' + (y - 14) + ' q3 -6 6 0', { c: '#888', w: 1.2 });
+      var x = x0 + seg * i, pl = [];
+      if (i > 0) { for (var k = -4; k <= 4; k++) { var t = k * 13 / seg / 4; pl.push(f1(x - seg + seg * Math.cos(t)) + ' ' + f1(y - seg * Math.sin(t))); } b += H.path('M' + pl.join(' L'), { w: 2 }); }
+      b += H.circle(f1(x), y, 2.6, { fill: H.C.ink, w: 1 });
     }
-    b += H.text(f1(x0 + seg / 2), y - 12, lab, { c: BLUE, bold: true, size: 13 });
-    b += H.line(x0, y + 20, x0 + seg * n, y + 20, { c: RED, w: 1.2 }) + H.line(x0, y + 15, x0, y + 25, { c: RED, w: 1.2 }) + H.line(x0 + seg * n, y + 15, x0 + seg * n, y + 25, { c: RED, w: 1.2 });
-    b += H.text(f1(x0 + seg * n / 2), y + 38, total, { c: RED, bold: true });
-    return H.svg(Math.ceil(W), 92, b);
+    b += H.text(f1(x0 + seg / 2), y - 18, lab, { c: BLUE, bold: true, size: 17 });
+    b += hBar(x0, x0 + seg * n, y + 25, labCol(total));
+    b += H.text(f1(x0 + seg * n / 2), y + 47, total, { c: labCol(total), bold: true, size: 18 });
+    return H.svg(Math.ceil(W), 90, b);
   }
   /** おれ線（長さの名前つき） */
   function oreFig(lens) {
-    var x = 20, y = 96, b = '', pts = [[x, y]], dir = -1, scale = 13;
-    lens.forEach(function (L, i) {
-      var dx = Math.max(56, L * scale), dy = dir * Math.min(64, 26 + L * 5);
-      var p0 = pts[pts.length - 1], p1 = [p0[0] + dx, p0[1] + dy];
-      pts.push(p1); dir = -dir;
-      b += segLab(p0, p1, L + ' cm', BLUE, dy < 0 ? 14 : -14);
+    var x = 20, y = 104, b = '', pts = [[x, y]], dir = -1, scale = 13, obs = [];
+    lens.forEach(function (L) {
+      var dx = Math.max(56, L * scale), dy = dir * Math.min(64, 26 + L * 5), p0 = pts[pts.length - 1];
+      pts.push([p0[0] + dx, p0[1] + dy]); dir = -dir;
     });
-    b = '<polyline points="' + pts.map(function (p) { return f1(p[0]) + ',' + f1(p[1]); }).join(' ') + '" fill="none" stroke="#222" stroke-width="2"/>' + b;
-    pts.forEach(function (p) { b += H.circle(f1(p[0]), f1(p[1]), 3, { fill: '#222' }); });
+    var ys = pts.map(function (p) { return p[1]; }), mn = Math.min.apply(null, ys), mx = Math.max.apply(null, ys);
+    pts = pts.map(function (p) { return [p[0], p[1] - mn + 26]; });
+    for (var i = 0; i < lens.length; i++) obs = obs.concat(segPts(pts[i], pts[i + 1]));
+    b = '<polyline points="' + pts.map(function (p) { return f1(p[0]) + ',' + f1(p[1]); }).join(' ') + '" fill="none" stroke="' + H.C.ink + '" stroke-width="2.6" stroke-linejoin="round"/>';
+    lens.forEach(function (L, i) { b += putLab(pts[i], pts[i + 1], L + ' cm', 18, obs, { c: BLUE, g: 5, left: true, ts: [0.5] }); });
+    pts.forEach(function (p) { b += H.circle(f1(p[0]), f1(p[1]), 3.4, { fill: H.C.ink }); });
     var W = pts[pts.length - 1][0] + 24;
-    return H.svg(Math.ceil(W), 130, b);
+    return H.svg(Math.ceil(W), Math.ceil(mx - mn + 46), b);
   }
   /** 円をよこにならべた図。mode 'ends'＝はしからはし、'centers'＝中心から中心 */
   function rowFig(n, lab, kind, mode, total) {
-    var r = n <= 3 ? 30 : n <= 4 ? 26 : 22, x0 = 20, cy = r + 24, b = '';
+    var r = n <= 3 ? 30 : n <= 4 ? 27 : 24, x0 = 20, top = lab ? 24 : 4, cy = r + top, b = '', c0 = x0 + r;
     for (var i = 0; i < n; i++) {
       var cx = x0 + r + 2 * r * i;
-      b += H.circle(cx, cy, r, { fill: '#fde3c8', w: 1.8 }) + H.circle(cx, cy, 2.5, { fill: '#222' });
+      b += H.circle(cx, cy, r, { fill: H.C.fill2, w: 1.9 }) + H.circle(cx, cy, 2.6, { fill: H.C.ink });
     }
-    var c0 = x0 + r;
-    if (kind === 'r') b += H.line(c0, cy, c0 + r, cy, { c: RED, w: 2.2 }) + H.text(c0 + r / 2, cy - r - 7, lab, { c: RED, bold: true, size: 13 }) + H.line(c0 + r / 2, cy - r - 4, c0 + r / 2, cy - 2, { c: RED, w: 0.8, dash: '2 2' });
-    else if (kind === 'd') b += H.line(c0 - r, cy, c0 + r, cy, { c: RED, w: 2.2 }) + H.text(c0, cy - r - 7, lab, { c: RED, bold: true, size: 13 });
-    var xa = mode === 'centers' ? c0 : x0, xb = mode === 'centers' ? x0 + r + 2 * r * (n - 1) : x0 + 2 * r * n, yb = cy + r + 18;
-    b += H.line(xa, yb, xb, yb, { c: BLUE, w: 1.3 }) + H.line(xa, yb - 6, xa, yb + 6, { c: BLUE, w: 1.3 }) + H.line(xb, yb - 6, xb, yb + 6, { c: BLUE, w: 1.3 });
-    b += H.line(xa, cy, xa, yb, { c: '#999', w: 0.8, dash: '3 3' }) + H.line(xb, cy, xb, yb, { c: '#999', w: 0.8, dash: '3 3' });
-    b += H.text(xa, yb + 18, 'ア', { bold: true }) + H.text(xb, yb + 18, 'イ', { bold: true });
-    if (total) b += H.text((xa + xb) / 2, yb + 18, total, { c: BLUE, bold: true });
-    return H.svg(x0 * 2 + 2 * r * n, yb + 26, b);
+    if (kind === 'r') b += H.line(c0 + r / 2, cy - r - 2, c0 + r / 2, cy - 2, { c: BLUE, w: 1.2, dash: '2 3' }) + H.line(c0, cy, c0 + r, cy, { c: BLUE, w: 2.8 }) + H.text(c0 + r / 2, cy - r - 7, lab, { c: BLUE, bold: true, size: 17 });
+    else if (kind === 'd') b += H.line(c0, cy - r - 2, c0, cy - 2, { c: BLUE, w: 1.2, dash: '2 3' }) + H.line(c0 - r, cy, c0 + r, cy, { c: BLUE, w: 2.8 }) + H.text(c0, cy - r - 7, lab, { c: BLUE, bold: true, size: 17 });
+    var xa = mode === 'centers' ? c0 : x0, xb = mode === 'centers' ? x0 + r + 2 * r * (n - 1) : x0 + 2 * r * n, yb = cy + r + 15, tc = labCol(total || '？');
+    b += H.line(xa, cy, xa, yb, { c: H.C.hid, w: 1.1, dash: '3 3' }) + H.line(xb, cy, xb, yb, { c: H.C.hid, w: 1.1, dash: '3 3' }) + hBar(xa, xb, yb, tc);
+    b += H.text(xa, yb + 23, 'ア', { bold: true, size: 17 }) + H.text(xb, yb + 23, 'イ', { bold: true, size: 17 });
+    if (total) b += H.text((xa + xb) / 2, yb + 23, total, { c: tc, bold: true, size: 17 });
+    return H.svg(x0 * 2 + 2 * r * n, yb + 29, b);
   }
   /** 大きい円の中に、小さい円を k こ（中心を通る直線の上に）ならべた図 */
   function insideFig(k, bigLab, smallLab) {
-    var R0 = 84, cx = 110, cy = 96, r = R0 / k, b = H.circle(cx, cy, R0, { w: 2 });
-    for (var i = 0; i < k; i++) { var sx = cx - R0 + r + 2 * r * i; b += H.circle(f1(sx), cy, f1(r), { fill: '#fde3c8', w: 1.6 }) + H.circle(f1(sx), cy, 2, { fill: '#222' }); }
-    if (smallLab) { var s0 = cx - R0 + r; b += H.line(f1(s0), cy, f1(s0), f1(cy - r), { c: RED, w: 2.2 }) + H.text(f1(s0 + 4), f1(cy - r - 6), smallLab, { c: RED, bold: true, size: 12, anchor: 'start' }); }
+    var R0 = 68, cx = 80, cy = 73, r = R0 / k, b = H.circle(cx, cy, R0, { w: 2.2, fill: '#fbfdff' });
+    for (var i = 0; i < k; i++) { var sx = cx - R0 + r + 2 * r * i; b += H.circle(f1(sx), cy, f1(r), { fill: H.C.fill2, w: 1.8 }) + H.circle(f1(sx), cy, 2.4, { fill: H.C.ink }); }
+    if (smallLab) { var s0 = cx - R0 + r; b += H.line(f1(s0), cy, f1(s0), f1(cy - r), { c: BLUE, w: 2.8 }) + H.text(f1(s0 + (k > 2 ? 0 : 2)), f1(cy - r - 5), smallLab, { c: BLUE, bold: true, size: 16, anchor: 'start' }); }
     if (bigLab) {
-      var yb = cy + R0 + 14;
-      b += H.line(cx - R0, yb, cx + R0, yb, { c: BLUE, w: 1.3 }) + H.line(cx - R0, yb - 6, cx - R0, yb + 6, { c: BLUE, w: 1.3 }) + H.line(cx + R0, yb - 6, cx + R0, yb + 6, { c: BLUE, w: 1.3 });
-      b += H.text(cx, yb + 18, bigLab, { c: BLUE, bold: true });
+      var yb = cy + R0 + 12;
+      b += hBar(cx - R0, cx + R0, yb, labCol(bigLab)) + H.text(cx, yb + 19, bigLab, { c: labCol(bigLab), bold: true, size: 17 });
     }
-    return H.svg(220, cy + R0 + (bigLab ? 40 : 10), b);
+    return H.svg(160, cy + R0 + (bigLab ? 34 : 6), b);
   }
   /** 正方形にぴったり入った円 4 つ */
   function sq4Fig(lab) {
-    var r = 40, x0 = 30, y0 = 12, S = 4 * r, b = H.rect(x0, y0, S, S, { w: 2 });
-    [[1, 1], [3, 1], [1, 3], [3, 3]].forEach(function (p) { b += H.circle(x0 + p[0] * r, y0 + p[1] * r, r, { fill: '#fde3c8', w: 1.6 }) + H.circle(x0 + p[0] * r, y0 + p[1] * r, 2, { fill: '#222' }); });
-    b += H.line(x0 + r, y0 + r, x0 + 2 * r, y0 + r, { c: RED, w: 2.2 }) + H.text(x0 + 1.5 * r, y0 + r - 6, lab, { c: RED, bold: true, size: 12 });
-    b += H.text(x0 + S + 8, y0 + S / 2 + 5, '？', { c: BLUE, bold: true, anchor: 'start' });
-    return H.svg(x0 + S + 34, y0 + S + 12, b);
+    var r = 35, x0 = 8, y0 = 26, S = 4 * r, b = H.rect(x0, y0, S, S, { w: 2.3 });
+    [[1, 1], [3, 1], [1, 3], [3, 3]].forEach(function (p) { b += H.circle(x0 + p[0] * r, y0 + p[1] * r, r, { fill: H.C.fill2, w: 1.8 }) + H.circle(x0 + p[0] * r, y0 + p[1] * r, 2.4, { fill: H.C.ink }); });
+    b += H.line(x0 + 1.5 * r, y0 - 3, x0 + 1.5 * r, y0 + r - 2, { c: BLUE, w: 1.2, dash: '2 3' }) + H.line(x0 + r, y0 + r, x0 + 2 * r, y0 + r, { c: BLUE, w: 2.8 }) + H.text(x0 + 1.5 * r, y0 - 8, lab, { c: BLUE, bold: true, size: 17 });
+    b += vBar(x0 + S + 14, y0, y0 + S, RED) + H.text(x0 + S + 24, y0 + S / 2 + 6, '？', { c: RED, bold: true, anchor: 'start', size: 18 });
+    return H.svg(x0 + S + 48, y0 + S + 5, b);
   }
+  function vBar(x, ya, yb, col) { return H.line(x, ya, x, yb, { c: col, w: 1.5 }) + H.line(x - 6, ya, x + 6, ya, { c: col, w: 1.5 }) + H.line(x - 6, yb, x + 6, yb, { c: col, w: 1.5 }); }
   /** ボールを箱ではさんで、ものさしではかる図。a,b は箱のはしの目もり（cm）、sizes は左からのボールの直けい */
   function caliperFig(a, bb, maxcm, sizes) {
-    var px = maxcm <= 12 ? 26 : maxcm <= 16 ? 22 : 18, x0 = 24, base = 30 + Math.max.apply(null, sizes) * px, b = '';
-    var W = x0 * 2 + maxcm * px;
-    var xa = x0 + a * px, xb = x0 + bb * px, x = xa;
-    sizes.forEach(function (d) { var rr = d * px / 2; b += H.circle(f1(x + rr), f1(base - rr), f1(rr), { fill: '#ffcf9e', w: 1.6 }); x += d * px; });
-    var bh = Math.max.apply(null, sizes) * px + 10;
-    b += H.rect(f1(xa - 34), f1(base - bh), 34, bh, { fill: '#e9d3a8', c: '#9c6b30' }) + H.rect(f1(xb), f1(base - bh), 34, bh, { fill: '#e9d3a8', c: '#9c6b30' });
-    b += H.rect(x0 - 12, base, maxcm * px + 24, 32, { fill: '#fbf3dc', c: '#9c6b30' });
+    /* wide … もとの図のはばが 400 以上だったものは、横いっぱいのまま */
+    var wide = 68 + maxcm * (maxcm <= 12 ? 26 : maxcm <= 16 ? 22 : 18) >= 400, dm = Math.max.apply(null, sizes), x0 = 28;
+    var px = Math.min((wide ? 540 : 236) / maxcm, 134 / dm, 34), base = Math.max(dm * px + 5, 40), b = '', z = 15;
+    var W = x0 + maxcm * px + 28, xa = x0 + a * px, xb = x0 + bb * px, x = xa, bh = base - 4;
+    sizes.forEach(function (d) { var rr = d * px / 2; b += ballArt(x + rr, base - rr, rr, '#ffcf9e', '#f7b26e'); x += d * px; });
+    b += H.rect(f1(xa - 24), f1(base - bh), 24, bh, { fill: '#e3c08a', w: 1.9 }) + H.rect(f1(xb), f1(base - bh), 24, bh, { fill: '#e3c08a', w: 1.9 });
+    [xa - 24, xb].forEach(function (q) { b += H.line(f1(q + 12), f1(base - bh), f1(q + 12), f1(base - bh + 16), { w: 1 }); });
+    b += H.rect(x0 - 15, f1(base), f1(maxcm * px + 30), 32, { fill: WOOD, w: 2, r: 3 });
     for (var m = 0; m <= maxcm * 2; m++) {
-      var tx = x0 + m * px / 2, L = m % 2 === 0 ? 11 : 6;
-      b += H.line(f1(tx), base, f1(tx), base + L, { w: m % 2 === 0 ? 1.3 : 0.8 });
-      if (m % 2 === 0) b += H.text(f1(tx), base + 27, String(m / 2), { size: maxcm > 12 ? 11 : 13 });
+      var tx = x0 + m * px / 2, L = m % 2 === 0 ? 12 : 7;
+      b += H.line(f1(tx), f1(base), f1(tx), f1(base + L), { w: m % 2 === 0 ? 1.7 : 0.9 });
+      if (m % 2 === 0) b += rulNum(tx, f1(base + 27), String(m / 2), z, px);
     }
-    b += H.line(f1(xa), f1(base - bh), f1(xa), base + 12, { c: RED, w: 1, dash: '3 2' }) + H.line(f1(xb), f1(base - bh), f1(xb), base + 12, { c: RED, w: 1, dash: '3 2' });
-    return H.svg(Math.ceil(W + 20), base + 40, b);
+    b += H.line(f1(xa), f1(base - bh), f1(xa), f1(base + 13), { c: RED, w: 1.8, dash: '4 3' }) + H.line(f1(xb), f1(base - bh), f1(xb), f1(base + 13), { c: RED, w: 1.8, dash: '4 3' });
+    return H.svg(Math.ceil(W), Math.ceil(base + 35), b, wide ? 'wd' : '');
   }
   /** 箱にボールをならべた図（上から見た図）。dLab: 1この直けい/半けいの名前、wLab: よこ、hLab: たて */
   function boxFig(cols, rows, dLab, dKind, wLab, hLab) {
-    var r = cols >= 5 ? 20 : 24, x0 = 24, y0 = dLab ? 26 : 12, Wb = 2 * r * cols, Hb = 2 * r * rows, b = '';
-    b += H.rect(x0, y0, Wb, Hb, { fill: '#f6ead2', c: '#9c6b30', w: 2 });
-    for (var i = 0; i < rows; i++) for (var j = 0; j < cols; j++) b += H.circle(x0 + r + 2 * r * j, y0 + r + 2 * r * i, r - 1, { fill: '#ffb37a', c: '#a85a1c', w: 1.3 });
+    var r = Math.min(cols >= 5 ? 22 : 25, rows >= 3 ? 19 : 25, rows === 2 && dLab ? 24 : 25), x0 = 8, y0 = dLab ? 26 : 4, Wb = 2 * r * cols, Hb = 2 * r * rows, b = '';
+    b += H.rect(x0, y0, Wb, Hb, { fill: '#f3dfb8', w: 2.3 });
+    for (var i = 0; i < rows; i++) for (var j = 0; j < cols; j++) b += ballArt(x0 + r + 2 * r * j, y0 + r + 2 * r * i, r - 0.6, '#ffc48a', '#f2a560');
     if (dLab) {
-      var cx = x0 + r, cy = y0 + r;
-      if (dKind === 'r') b += H.line(cx, cy, cx + r - 1, cy, { c: RED, w: 2.2 }) + H.circle(cx, cy, 2, { fill: '#222' });
-      else b += H.line(cx - r + 1, cy, cx + r - 1, cy, { c: RED, w: 2.2 });
-      var lx = cx + (dKind === 'r' ? r / 2 : 0);
-      b += H.text(lx, y0 - 8, dLab, { c: RED, bold: true, size: 13 }) + H.line(lx, y0 - 5, lx, cy - 2, { c: RED, w: 0.8, dash: '2 2' });
+      var cx = x0 + r, cy = y0 + r, lx = cx + (dKind === 'r' ? r / 2 : 0);
+      b += H.line(lx, y0 - 3, lx, cy - 2, { c: BLUE, w: 1.2, dash: '2 3' });
+      if (dKind === 'r') b += H.line(cx, cy, cx + r, cy, { c: BLUE, w: 2.8 }) + H.circle(cx, cy, 2.6, { fill: H.C.ink });
+      else b += H.line(cx - r, cy, cx + r, cy, { c: BLUE, w: 2.8 });
+      b += H.text(Math.max(lx, H.tw(dLab, 17) / 2 + 2), y0 - 8, dLab, { c: BLUE, bold: true, size: 17 });
     }
-    var yb = y0 + Hb + 16;
-    if (wLab) b += H.line(x0, yb, x0 + Wb, yb, { c: BLUE, w: 1.3 }) + H.line(x0, yb - 6, x0, yb + 6, { c: BLUE, w: 1.3 }) + H.line(x0 + Wb, yb - 6, x0 + Wb, yb + 6, { c: BLUE, w: 1.3 }) + H.text(x0 + Wb / 2, yb + 18, wLab, { c: BLUE, bold: true });
+    var yb = y0 + Hb + 13;
+    if (wLab) b += hBar(x0, x0 + Wb, yb, labCol(wLab)) + H.text(x0 + Wb / 2, yb + 22, wLab, { c: labCol(wLab), bold: true, size: 17 });
     var xr = x0 + Wb + 14;
-    if (hLab) b += H.line(xr, y0, xr, y0 + Hb, { c: BLUE, w: 1.3 }) + H.line(xr - 6, y0, xr + 6, y0, { c: BLUE, w: 1.3 }) + H.line(xr - 6, y0 + Hb, xr + 6, y0 + Hb, { c: BLUE, w: 1.3 }) + H.text(xr + 8, y0 + Hb / 2 + 5, hLab, { c: BLUE, bold: true, anchor: 'start' });
-    return H.svg(x0 + Wb + (hLab ? 76 : 24), yb + (wLab ? 28 : 4), b);
+    if (hLab) b += vBar(xr, y0, y0 + Hb, labCol(hLab)) + H.text(xr + 11, y0 + Hb / 2 + 6, hLab, { c: labCol(hLab), bold: true, anchor: 'start', size: 18 });
+    return H.svg(x0 + Wb + (hLab ? 52 : 8), y0 + Hb + (wLab ? 40 : 5), b);
   }
 
   /* ================================================================
@@ -4093,7 +4463,7 @@ var QR = (function () {
               point: kind ? '中心からまわりまでの直線が半けいです。' : '', key: 'n' + kind + a }, mc(R, right, ['中心', '半けい', '直けい']));
           }
           var r = R.int(2, 9), a1 = R.pick([20, 40, 150, 160]), a2 = R.pick([230, 260, 300, 320]);
-          return { q: '半けいが ' + r + ' cm の円です。中心から、まわりの上の点アまでは何 cm ですか。', fig: circFig({ segs: [{ k: 'r', a: a1, lab: r + ' cm', col: RED }], pts: [{ a: a2, lab: 'ア' }] }),
+          return { q: '半けいが ' + r + ' cm の円です。中心から、まわりの上の点アまでは何 cm ですか。', fig: circFig({ segs: [{ k: 'r', a: a1, lab: r + ' cm', col: BLUE }], pts: [{ a: a2, lab: 'ア' }] }),
             a: r + ' cm', inputs: [{ value: r, unit: 'cm' }], size: 'm', point: '半けいは、どれも同じ長さです。', key: 'r' + r + a2 };
         }
         if (lv === 2) {
@@ -4133,7 +4503,7 @@ var QR = (function () {
           }
           var r = R.int(2, 9), a2 = R.pick([20, 160, 200, 340]);
           return { q: '半けいが ' + r + ' cm の円です。直けいアイの長さは何 cm ですか。',
-            fig: circFig({ segs: [{ k: 'd', a: a2, lab: '？', col: BLUE, off: -14 }, { k: 'r', a: a2 + 90, lab: r + ' cm', col: RED }], pts: [{ a: a2 + 180, lab: 'ア' }, { a: a2, lab: 'イ' }] }),
+            fig: circFig({ segs: [{ k: 'd', a: a2, lab: '？', col: RED }, { k: 'r', a: a2 + 90, lab: r + ' cm', col: BLUE }], pts: [{ a: a2 + 180, lab: 'ア' }, { a: a2, lab: 'イ' }] }),
             shiki: r + ' × 2 = ' + 2 * r, a: 2 * r + ' cm', inputs: [{ value: 2 * r, unit: 'cm' }], size: 'm', point: '直けいは半けいの2つ分です。', key: 'd' + r };
         }
         if (lv === 2) {
@@ -4387,36 +4757,76 @@ var QR = (function () {
   /** ます。parts に分けた目もり、fill こ分に水。lab は上の文字 */
   function masu(parts, fill, lab, o) {
     o = o || {};
-    var w = o.w || 50, h = o.h || 120, x = 6, y = 22, b = '';
-    b += H.rect(x, y + h - h * fill / parts, w, h * fill / parts, { fill: WATER, c: 'none', w: 0 });
-    b += H.rect(x, y, w, h, { w: 2 });
+    var w = o.w || 50, h = o.h || 120, x = 7, y = 23, b = '';
+    b += ZU.N('M' + x + ' ' + y + ' h' + w + ' v' + h + ' h-' + w + 'z', '#f7fafc') + ZU.water(x, y, w, h, h * fill / parts, 4);
     for (var i = 1; i < parts; i++) {
       var yy = y + h - h * i / parts, long = parts === 10 && i === 5;
-      b += H.line(x, f1(yy), x + (o.full ? w : long ? 22 : 14), f1(yy), { w: 1, c: '#333' });
+      if (o.full && i === fill) continue;
+      b += H.line(x, f1(yy), x + (o.full ? w : long ? 24 : 15), f1(yy), { w: long ? 1.5 : 1.2 });
     }
-    if (lab) b += H.text(x + w / 2, 15, lab, { size: 13, bold: true });
-    return H.svg(w + 12, y + h + 4, b);
+    b += ZU.wall(x, y, w, h, 4, 4);
+    if (lab) b += H.text(x + w / 2, 15, lab, { size: 17, bold: true });
+    return H.svg(w + 14, y + h + 4, b);
   }
   /** 水のかさ：1 L ますが full こと、はしたが tenth（0.1 L の何こ） */
   function masuL(full, tenth) {
     var arr = [];
     for (var i = 0; i < full; i++) arr.push(masu(10, 10, '1 L'));
     if (tenth) arr.push(masu(10, tenth, '1 L'));
-    return sideBy(arr, null, 12);
+    return sideBy(arr, null, 10);
   }
   /** cm と mm のものさしの上にテープ（mm は長さ） */
   function rulerTape(mm, ncm) {
-    var px = 44, x0 = 18, top = 40, W = x0 * 2 + ncm * px, b = '';
-    b += H.rect(x0, 10, mm * px / 10, 22, { fill: '#f9d6e0', c: '#c2577a' });
-    b += H.rect(x0 - 10, top, ncm * px + 20, 40, { fill: '#fbf3dc', c: '#9c6b30' });
+    var wide = 36 + ncm * 44 >= 400, x0 = 20, px = Math.min(44, (wide ? 560 : 250) / ncm), top = 34, W = x0 * 2 + ncm * px, b = '';
+    b += H.line(x0, 30, x0, top, { c: H.C.hid, w: 1.1, dash: '3 2' }) + H.line(f1(x0 + mm * px / 10), 30, f1(x0 + mm * px / 10), top, { c: H.C.hid, w: 1.1, dash: '3 2' });
+    b += H.rect(x0, 4, f1(mm * px / 10), 25, { fill: '#f9c6d3', w: 2 });
+    b += H.rect(x0 - 15, top, f1(ncm * px + 30), 42, { fill: WOOD, w: 2, r: 3 });
     for (var m = 0; m <= ncm * 10; m++) {
-      var x = x0 + m * px / 10, L = m % 10 === 0 ? 14 : m % 5 === 0 ? 10 : 6;
-      b += H.line(f1(x), top, f1(x), top + L, { w: m % 10 === 0 ? 1.3 : 0.7 });
-      if (m % 10 === 0) b += H.text(f1(x), top + 32, String(m / 10), { size: 12 });
+      var x = x0 + m * px / 10, L = m % 10 === 0 ? 17 : m % 5 === 0 ? 12 : 7;
+      b += H.line(f1(x), top, f1(x), top + L, { w: m % 10 === 0 ? 1.8 : m % 5 === 0 ? 1.2 : 0.9 });
+      if (m % 10 === 0) b += H.text(f1(x), top + 35, String(m / 10), { size: 17, bold: true });
     }
-    b += H.line(x0, 8, x0, top, { c: '#999', w: 0.8, dash: '3 2' });
-    return H.svg(W, top + 44, b);
+    return H.svg(Math.ceil(W), top + 45, b, wide ? 'wd' : '');
   }
+  /* --- 天びんにのせる物（皿の上のまん中が (0,0)。はば 80・高さ 45 くらいまで） --- */
+  var GOODS = (function () {
+    function p(d, f, w) { return ZU.P(d, f || 'none', w || 2); }
+    function el(x, y, a, c, f, w) { return ART.e(x, y, a, c, f, 0, w || 2); }
+    function pen(y) { return p('M-30 ' + (y - 7) + ' H18 L30 ' + (y - 3.5) + ' L18 ' + y + ' H-30Z', '#ffd23f', 1.8) + p('M18 ' + (y - 7) + ' L30 ' + (y - 3.5) + ' L18 ' + y + 'Z', '#fbe6cf', 1.6) + ZU.N('M26 ' + (y - 4.8) + ' L30.500 ' + (y - 3.5) + ' L26 ' + (y - 2.2) + 'Z', H.C.ink) + p('M-30 ' + (y - 7) + ' H-24 V' + y + ' H-30Z', '#f09aa8', 1.6); }
+    function clip(x) { return '<path d="M' + (x - 3) + ' -8 V-17 a4 4 0 0 1 8 0 V-6 a6 5.500 0 0 1 -12 0 V-19 a8 8 0 0 1 14 -4" fill="none" stroke="' + H.C.ink + '" stroke-width="4.4" stroke-linecap="round"/><path d="M' + (x - 3) + ' -8 V-17 a4 4 0 0 1 8 0 V-6 a6 5.500 0 0 1 -12 0 V-19 a8 8 0 0 1 14 -4" fill="none" stroke="#7fb6ea" stroke-width="1.9" stroke-linecap="round"/>'; }
+    function ball(x, r) { return el(x, -r, r, r, '#fff', 2) + p('M' + (x - r * 0.62) + ' ' + (-r * 1.75) + ' Q' + (x - r * 0.1) + ' ' + (-r) + ' ' + (x - r * 0.62) + ' ' + (-r * 0.25), 'none', 1.5).replace(H.C.ink, H.C.red) + p('M' + (x + r * 0.62) + ' ' + (-r * 1.75) + ' Q' + (x + r * 0.1) + ' ' + (-r) + ' ' + (x + r * 0.62) + ' ' + (-r * 0.25), 'none', 1.5).replace(H.C.ink, H.C.red); }
+    var G = {
+      'りんご': function () { return ART.put(ART.F['りんご'](), 0, -20, 46); },
+      'みかん': function () { return ART.put(ART.F['みかん'](), 0, -18, 46); },
+      'ノート': function () { return p('M-16 -44 H18 V0 H-16Z', '#8cc6ef') + p('M-16 -44 H-10 V0 H-16Z', '#4f9fd8', 1.7) + p('M-5 -36 H13 V-24 H-5Z', '#fff', 1.6) + p('M-2 -31.500 H10 M-2 -28 H10', 'none', 1.1); },
+      'えんぴつ': function () { return pen(0); },
+      'はさみ': function () { return p('M-1 -14 L33 -25 L30 -19 L0 -9Z', '#dfe5ea', 1.8) + p('M-1 -12 L33 -1 L30 -6 L1 -17Z', '#eef2f5', 1.8) + '<g fill="none" stroke="' + H.C.ink + '"><ellipse cx="-17" cy="-21" rx="11" ry="7.500" stroke-width="7.4" transform="rotate(-18 -17 -21)"/><ellipse cx="-17" cy="-6.500" rx="11" ry="6" stroke-width="7.4" transform="rotate(14 -17 -6.500)"/></g><g fill="none" stroke="#e2574c"><ellipse cx="-17" cy="-21" rx="11" ry="7.500" stroke-width="3.6" transform="rotate(-18 -17 -21)"/><ellipse cx="-17" cy="-6.500" rx="11" ry="6" stroke-width="3.6" transform="rotate(14 -17 -6.500)"/></g>' + el(3, -13, 2, 2, '#fff', 1.3); },
+      'のり': function () { return p('M-10 -28 H10 V0 H-10Z', '#fff') + p('M-10 -22 H10 V-9 H-10Z', '#7cc08a', 1.7) + p('M-10.500 -42 Q-10.500 -45 -7.500 -45 H7.500 Q10.500 -45 10.500 -42 V-28 H-10.500Z', '#ffd23f') + p('M-5 -40 V-32 M0 -40 V-32 M5 -40 V-32', 'none', 1.2); },
+      'かん': function () { return p('M-14 -39 V-4 Q-14 0 0 0 Q14 0 14 -4 V-39Z', '#e2574c') + p('M-14 -29 Q0 -25 14 -29 V-13 Q0 -9 -14 -13Z', '#fff', 1.7) + el(0, -39, 14, 4.2, '#dfe5ea') + el(2, -39, 4, 1.4, '#fff', 1.2); },
+      'ボール': function () { return ball(0, 20); },
+      '本': function () { return p('M-17 -42 Q-17 -45 -14 -45 H17 V-7 H-14 Q-17 -7 -17 -3Z', '#e2574c') + p('M-17 -4 Q-17 -7 -14 -7 H17 V0 H-14 Q-17 0 -17 -4Z', '#fff', 1.8) + p('M-11 -45 V-7', 'none', 1.5) + p('M-5 -36 H11 V-25 H-5Z', '#ffe9b0', 1.5); },
+      'じしょ': function () { return p('M-20 -44 H12 V0 H-20Z', '#7cc08a') + p('M12 -44 L22 -40 V-3 L12 0Z', '#fff', 1.8) + p('M15.500 -41 V-3 M18.800 -40 V-4', 'none', 0.9) + p('M-13 -36 H5 V-20 H-13Z', '#ffe9b0', 1.6) + p('M-10 -31 H2 M-10 -26 H2', 'none', 1.3); },
+      'ふでばこ': function () { return p('M-28 -20 Q-28 -25 -23 -25 H23 Q28 -25 28 -20 V-5 Q28 0 23 0 H-23 Q-28 0 -28 -5Z', '#b79ad6') + p('M-27 -16 H18', 'none', 1.8, 1) + ZU.P('M-24 -16 H17', 'none', 1.8, '#fff', ' stroke-dasharray="1 3"') + p('M17 -19 h7 v6 h-7z', '#ffd23f', 1.5); },
+      '水とう': function () { return p('M-12 -36 H12 V-4 Q12 0 8 0 H-8 Q-12 0 -12 -4Z', '#8cc6ef') + p('M-12 -22 H12 V-13 H-12Z', '#fff', 1.6) + p('M-9 -46 H9 V-36 H-9Z', '#4f9fd8') + p('M12 -33 q9 2 9 10 v6 q0 7 -9 8', 'none', 2); },
+      'けしゴム': function () { return p('M-22 -20 H22 V0 H-22Z', '#fff') + p('M-10 -20 H22 V0 H-10Z', '#4f9fd8') + p('M-10 -13.500 H22 M-10 -6.500 H22', 'none', 1.3); },
+      'クリップ': function () { return clip(0); },
+      'キャップ': function () { return p('M-15 -17 H15 V-3 Q15 0 12 0 H-12 Q-15 0 -15 -3Z', '#f58a1f') + el(0, -17, 15, 4.500, '#ffb56b') + p('M-9 -10 V-3 M-4.500 -9.500 V-2.500 M0 -9.500 V-2.500 M4.500 -9.500 V-2.500 M9 -10 V-3', 'none', 1.2); }
+    };
+    /* 1円玉：10まいずつの山。つみ木：下から9こずつ */
+    function coins(n, x0) { var s = '', w = 8, m = Math.ceil(n / 10); for (var i = 0; i < n; i++) s += '<rect x="' + f1(x0 + Math.floor(i / 10) * (w + 1)) + '" y="' + f1(-3.4 * (i % 10 + 1)) + '" width="' + w + '" height="3.4" rx="1.2" fill="#e8edf1" stroke="' + H.C.ink + '" stroke-width="0.9"/>'; return { s: s, w: m * (w + 1) - 1 }; }
+    function cubes(n) { var s = '', c = n > 27 ? 9 : 9.500, k = Math.min(n, 9), x0 = -k * c / 2; for (var i = 0; i < n; i++) s += '<rect x="' + f1(x0 + (i % 9) * c) + '" y="' + f1(-c * (Math.floor(i / 9) + 1)) + '" width="' + c + '" height="' + c + '" fill="' + ((i + Math.floor(i / 9)) % 2 ? '#ffd98a' : '#f2b46a') + '" stroke="' + H.C.ink + '" stroke-width="1.1"/>'; return s; }
+    return function (t) {
+      var m;
+      if (G[t]) return G[t]();
+      if ((m = /^1円玉 (\d+)まい$/.exec(t))) { var c = coins(+m[1], 0); return '<g transform="translate(' + f1(-c.w / 2) + ' 0)">' + c.s + '</g>'; }
+      if ((m = /^つみ木 (\d+)こ$/.exec(t))) return cubes(+m[1]);
+      if ((m = /^ボール (\d+)こ$/.exec(t))) { var s = '', k = +m[1]; for (var i = 0; i < k; i++) s += ball((i - (k - 1) / 2) * 20.5, 10); return s; }
+      if (t === 'クリップ 5こ') return '<g transform="scale(0.84)">' + [0, 1, 2, 3, 4].map(function (i) { return clip((i - 2) * 20); }).join('') + '</g>';
+      if (t === 'えんぴつ 3本') return pen(0) + pen(-7) + pen(-14);
+      if ((m = /^(.+)＋(\d+)まい$/.exec(t))) { var c2 = coins(+m[2], 0), iw = { 'はさみ': 58, 'のり': 21, 'ふでばこ': 56 }[m[1]] || 56, k2 = Math.min(1, (78 - c2.w) / iw), all = iw * k2 + 3 + c2.w; return '<g transform="translate(' + f1(-all / 2 + iw * k2 / 2) + ' 0) scale(' + k2.toFixed(3) + ')">' + G[m[1]]() + '</g><g transform="translate(' + f1(all / 2 - c2.w) + ' 0)">' + c2.s + '</g>'; }
+      return '';
+    };
+  })();
   /** くり上がりのある小数（0.1 のいくつ分）の組。整数の部分は x:xa〜xb、y:ya〜yb */
   function carryPair(R, xa, xb, ya, yb) { var a = R.int(1, 9), b = R.int(Math.max(1, 10 - a), 9); return [R.int(xa, xb) * 10 + a, R.int(ya, yb) * 10 + b]; }
   /** くり下がりのある小数のひき算の組（ひかれる数の整数の部分 lo〜hi） */
@@ -4683,42 +5093,9 @@ var QR = (function () {
   function tS(kg) { var t = Math.floor(kg / 1000), r = kg % 1000; return t ? (t + ' t' + (r ? ' ' + r + ' kg' : '')) : r + ' kg'; }
   function tIn(kg) { var t = Math.floor(kg / 1000), r = kg % 1000; if (!t) return [{ value: r, unit: 'kg' }]; if (!r) return [{ value: t, unit: 't' }]; return [{ value: t, unit: 't' }, { value: r, unit: 'kg' }]; }
   /** 天びん。tilt 1＝左が重い（左が下がる）、-1＝右が重い、0＝つりあう */
-  function tenbin(L, Rt, tilt) {
-    var W = 344, cx = 172, py = 58, arm = 112, ang = tilt * 8 * Math.PI / 180, b = '';
-    var lx = cx - arm * Math.cos(ang), ly = py + arm * Math.sin(ang), rx = cx + arm * Math.cos(ang), ry = py - arm * Math.sin(ang);
-    b += H.rect(cx - 50, 156, 100, 10, { fill: '#c9a46a', c: '#8a6d3b' }) + H.line(cx, py, cx, 156, { w: 4, c: '#8a6d3b' });
-    b += H.line(f1(lx), f1(ly), f1(rx), f1(ry), { w: 4, c: '#8a6d3b' }) + H.circle(cx, py, 5, { fill: '#8a6d3b', c: '#8a6d3b' });
-    [[lx, ly, L], [rx, ry, Rt]].forEach(function (p) {
-      var x = p[0], y = p[1] + 36;
-      b += H.line(f1(x), f1(p[1]), f1(x - 26), f1(y), { w: 1 }) + H.line(f1(x), f1(p[1]), f1(x + 26), f1(y), { w: 1 });
-      b += H.path('M' + f1(x - 34) + ' ' + f1(y) + ' h68 l-8 7 h-52 z', { fill: '#ddd', c: '#666', w: 1.2 });
-      var tw = Math.max(40, String(p[2]).length * 13 + 12);
-      b += '<rect x="' + f1(x - tw / 2) + '" y="' + f1(y - 24) + '" width="' + tw + '" height="22" rx="5" fill="#fff3c4" stroke="#b8860b" stroke-width="1.2"/>';
-      b += H.text(f1(x), f1(y - 8), p[2], { size: 13, bold: true });
-    });
-    return H.svg(W, 170, b);
-  }
+  function tenbin(L, Rt, tilt) { return ZU.balance({ t: L, s: GOODS(L) }, { t: Rt, s: GOODS(Rt) }, tilt * 8); }
   /** はかり。max g まで、1目もり tick g、はりは v g */
-  function dial(max, tick, v) {
-    var S = 260, c = 130, cy = 134, r = 108, b = '';
-    b += H.rect(14, 12, S - 28, 270, { fill: '#e8e8e8', c: '#777', w: 1.5 });
-    b += H.circle(c, cy, r + 8, { fill: '#fff', w: 2 });
-    var n = max / tick, mid = max <= 2000 ? 50 : 100, lab = max <= 2000 ? 100 : 500;
-    for (var i = 0; i < n; i++) {
-      var val = i * tick, a = 2 * Math.PI * val / max, isL = val % lab === 0, isM = val % mid === 0;
-      var L = isL ? 13 : isM ? 9 : 5, sn = Math.sin(a), cs = Math.cos(a);
-      b += H.line(f1(c + (r - L) * sn), f1(cy - (r - L) * cs), f1(c + r * sn), f1(cy - r * cs), { w: isL ? 1.6 : isM ? 1.1 : 0.7 });
-      if (isL) {
-        var s = val === 0 ? '0' : val % 1000 === 0 ? (val / 1000) + 'kg' : String(val % 1000);
-        b += H.text(f1(c + (r - 27) * sn), f1(cy - (r - 27) * cs + 4), s, { size: max <= 1000 ? 12 : 11 });
-      }
-    }
-    b += H.text(c, 275, (max / 1000) + ' kg まで', { size: 12, c: '#333', bold: true });
-    var av = 2 * Math.PI * v / max;
-    b += H.line(c, cy, f1(c + (r - 4) * Math.sin(av)), f1(cy - (r - 4) * Math.cos(av)), { c: RED, w: 2.5 });
-    b += H.circle(c, cy, 5, { fill: RED, c: RED });
-    return H.svg(S, 288, b);
-  }
+  function dial(max, tick, v) { return ZU.scale(max, tick, v); }
   var THINGS = [['ノート', 'えんぴつ'], ['はさみ', 'のり'], ['かん', 'ボール'], ['本', 'ふでばこ'], ['りんご', 'みかん'], ['水とう', 'じしょ'], ['けしゴム', 'クリップ']];
   var LIGHT = [['はさみ', 'のり'], ['けしゴム', 'のり'], ['かぎ', 'けしゴム'], ['はさみ', 'かぎ']];
 
@@ -4976,34 +5353,35 @@ var QR = (function () {
   /** テープ図：n 等分して k こ分に色。上に「1 m」 */
   function tapeFig(n, k, lab, o) {
     o = o || {};
-    var W = 380, x0 = 20, w = 340, y = 34, h = 30, b = '';
-    b += H.rect(x0, y, w * k / n, h, { fill: '#f9c6d3', c: 'none', w: 0 });
-    b += H.rect(x0, y, w, h, { w: 2 });
-    for (var i = 1; i < n; i++) b += H.line(f1(x0 + w * i / n), y, f1(x0 + w * i / n), y + h, { w: 1.2 });
-    b += H.line(x0, 24, x0 + w, 24, { c: BLUE, w: 1.2 }) + H.line(x0, 18, x0, 30, { c: BLUE, w: 1.2 }) + H.line(x0 + w, 18, x0 + w, 30, { c: BLUE, w: 1.2 });
-    b += H.text(x0 + w / 2, 16, lab || '1 m', { c: BLUE, bold: true, size: 14 });
-    if (o.mark) b += H.text(f1(x0 + w * k / n / 2), y + h + 18, o.mark, { bold: true });
-    return H.svg(W, y + h + (o.mark ? 24 : 6), b);
+    var W = 300, x0 = 10, w = 280, y = 30, h = 30, b = '';
+    b += H.rect(x0, y, w, h, { fill: '#fff', w: 0 }) + H.rect(x0, y, f1(w * k / n), h, { fill: '#f9b9c9', w: 0 });
+    for (var i = 1; i < n; i++) b += H.line(f1(x0 + w * i / n), y, f1(x0 + w * i / n), y + h, { w: 1.4 });
+    b += H.rect(x0, y, w, h, { w: 2.2 });
+    var lt = lab || '1 m', hw = H.tw(lt, 17) / 2 + 6, mid = x0 + w / 2;
+    b += H.line(x0, 13, mid - hw, 13, { c: BLUE, w: 1.5 }) + H.line(mid + hw, 13, x0 + w, 13, { c: BLUE, w: 1.5 }) + H.line(x0, 6, x0, 20, { c: BLUE, w: 1.5 }) + H.line(x0 + w, 6, x0 + w, 20, { c: BLUE, w: 1.5 });
+    b += H.text(mid, 19, lt, { c: BLUE, bold: true, size: 17 });
+    if (o.mark) b += H.text(f1(x0 + w * k / n / 2), y + h + 20, o.mark, { bold: true, size: 17 });
+    return H.svg(W, y + h + (o.mark ? 26 : 5), b);
   }
   /** SVG の中の分数（たて書き） */
   function fSvg(x, y, n, d, o) {
-    o = o || {}; var c = o.c || '#222', sz = o.size || 13;
-    return H.text(x, y - 3, String(n), { size: sz, c: c, bold: o.bold }) + H.line(x - 8, y + 1, x + 8, y + 1, { c: c, w: 1.2 }) + H.text(x, y + sz + 2, String(d), { size: sz, c: c, bold: o.bold });
+    o = o || {}; var c = o.c || H.C.ink, sz = o.size || 13;
+    return H.text(x, f1(y - 4), String(n), { size: sz, c: c, bold: o.bold }) + H.line(x - 9, y, +x + 9, y, { c: c, w: 1.4 }) + H.text(x, f1(y + sz * 0.72 + 4), String(d), { size: sz, c: c, bold: o.bold });
   }
   /** 分数の数直線（0〜1）。n 等分、marks: [{k, lab}]、fl: 分数で書く目もり [k...] */
   function fracLine(n, marks, fl, o) {
     o = o || {};
-    var W = 460, L = 34, Rr = W - 34, y = 46, b = '';
+    var W = 460, L = 26, Rr = W - 26, y = 48, b = '';
     function X(k) { return L + (Rr - L) * k / n; }
-    b += H.line(L - 8, y, Rr + 8, y, { w: 2 });
-    for (var i = 0; i <= n; i++) b += H.line(f1(X(i)), y - (i % n === 0 ? 10 : 6), f1(X(i)), y + (i % n === 0 ? 10 : 6), { w: i % n === 0 ? 1.8 : 1 });
-    b += H.text(L, y + 30, '0') + H.text(Rr, y + 30, '1');
-    (fl || []).forEach(function (k) { b += fSvg(f1(X(k)), y + 26, k, n, { size: 12 }); });
+    b += H.line(L - 11, y, Rr + 11, y, { w: 2.6, round: 1 });
+    for (var i = 0; i <= n; i++) b += H.line(f1(X(i)), y - (i % n === 0 ? 11 : 7), f1(X(i)), y + (i % n === 0 ? 11 : 7), { w: i % n === 0 ? 2.6 : 1.5 });
+    b += H.text(L, y + 31, '0', { size: 18 }) + H.text(Rr, y + 31, '1', { size: 18 });
+    (fl || []).forEach(function (k) { b += fSvg(+f1(X(k)), y + 28, k, n, { size: 17 }); });
     (marks || []).forEach(function (m) {
-      b += H.path('M' + f1(X(m.k)) + ' ' + (y - 14) + ' l-6 -12 h12 z', { fill: RED, c: RED, w: 1 });
-      b += H.text(f1(X(m.k)), y - 30, m.lab, { c: RED, bold: true });
+      b += H.path('M' + f1(X(m.k)) + ' ' + (y - 13) + ' l-7 -12 h14 z', { fill: RED, c: RED, w: 1 });
+      b += H.text(f1(X(m.k)), y - 29, m.lab, { c: RED, bold: true, size: 18 });
     });
-    return H.svg(W, y + 50, b);
+    return H.svg(W, y + ((fl || []).length ? 48 : 38), b);
   }
   var LBA = ['あ', 'い', 'う'];
 
@@ -5434,50 +5812,51 @@ var QR = (function () {
   }
 
   /* --- テープ図・線分図 --- */
-  function bracket(x0, x1, y, up) { var t = up ? 7 : -7; return H.path('M' + x0 + ' ' + (y + t) + ' V' + y + ' H' + x1 + ' V' + (y + t), { w: 1.5 }); }
+  function bracket(x0, x1, y, up, c) { var t = up ? 7 : -7; return H.path('M' + r1(x0) + ' ' + (y + t) + ' V' + y + ' H' + r1(x1) + ' V' + (y + t), { w: 1.6, c: c || INK }); }
   function lcol(s) { return /□/.test(s) ? RED : INK; }
   /** parts：[{lab, len}]、total：全体のラベル。style 'bar'（テープ図）か 'line'（線分図） */
   function tapeFig(parts, total, style, o) {
     o = o || {};
-    var W = o.w || 360, x0 = 16, x1 = W - 16, b = '';
+    var W = o.w ? o.w + 20 : 390, x0 = 10, x1 = W - 10, b = '';
     var tot = sum(parts.map(function (p) { return p.len; }));
     var ws = parts.map(function (p) { return Math.max(p.len / tot, 0.3); }), sw = sum(ws);
     ws = ws.map(function (w) { return w / sw * (x1 - x0); });
     var x = x0, y, Hh;
     if (style === 'bar') {
-      y = 36; Hh = 78;
-      b += H.text((x0 + x1) / 2, 18, total, { size: 15, bold: true, c: lcol(total) }) + bracket(x0, x1, y - 8, true);
+      y = 39; Hh = 79;
+      b += H.text((x0 + x1) / 2, 18, total, { size: 18, bold: true, c: lcol(total) }) + bracket(x0, x1, y - 13, true, lcol(total));
       parts.forEach(function (p, i) {
-        b += H.rect(x, y, ws[i], 32, { fill: i % 2 ? '#fde2c8' : '#d6e4ff', c: '#333' });
-        b += H.text(x + ws[i] / 2, y + 21, p.lab, { size: 14, bold: true, c: lcol(p.lab) });
+        b += H.rect(r1(x), y, r1(ws[i]), 36, { fill: i % 2 ? H.C.fill2 : H.C.fill, w: 2.2 });
+        b += H.text(r1(x + ws[i] / 2), y + 24, p.lab, { size: 17, bold: true, c: lcol(p.lab) });
         x += ws[i];
       });
     } else {
-      y = 34; Hh = 82;
-      b += H.line(x0, y, x1, y, { w: 2.5 });
+      y = 35; Hh = 86;
+      b += H.line(x0, y, x1, y, { w: 2.8 });
       parts.forEach(function (p, i) {
-        b += H.line(x, y - 8, x, y + 8, { w: 2 });
-        b += H.text(x + ws[i] / 2, y - 12, p.lab, { size: 14, bold: true, c: lcol(p.lab) });
+        b += H.line(r1(x), y - 9, r1(x), y + 9, { w: 2.4 });
+        b += H.text(r1(x + ws[i] / 2), y - 14, p.lab, { size: 17, bold: true, c: lcol(p.lab) });
         x += ws[i];
       });
-      b += H.line(x1, y - 8, x1, y + 8, { w: 2 });
-      b += bracket(x0, x1, y + 18, false) + H.text((x0 + x1) / 2, y + 40, total, { size: 15, bold: true, c: lcol(total) });
+      b += H.line(x1, y - 9, x1, y + 9, { w: 2.4 });
+      b += bracket(x0, x1, y + 22, false, lcol(total)) + H.text((x0 + x1) / 2, y + 44, total, { size: 18, bold: true, c: lcol(total) });
     }
     return H.svg(W, Hh, b);
   }
   /** 同じ長さが k こ（かけ算・わり算の図）。one：1つ分のラベル、total：全体のラベル */
   function kFig(k, one, total, style, o) {
     o = o || {};
-    var W = o.w || 380, x0 = 16, x1 = W - 16, w = (x1 - x0) / k, b = '', y = 38;
-    b += H.text((x0 + x1) / 2, 18, total, { size: 15, bold: true, c: lcol(total) }) + bracket(x0, x1, y - 10, true);
+    var W = o.w || 390, x0 = 10, x1 = W - 10, w = (x1 - x0) / k, b = '', y = 38;
+    b += H.text((x0 + x1) / 2, 18, total, { size: 18, bold: true, c: lcol(total) }) + bracket(x0, x1, y - 12, true, lcol(total));
     for (var i = 0; i < k; i++) {
-      if (style === 'bar') b += H.rect(x0 + i * w, y, w, 26, { fill: i ? '#eef3ff' : '#d6e4ff', c: '#333' });
-      else b += H.line(x0 + i * w, y + 13 - 8, x0 + i * w, y + 13 + 8, { w: 2 });
+      if (style === 'bar') b += H.rect(r1(x0 + i * w), y, r1(w), 28, { fill: i ? H.C.fill : H.C.fill2, w: 2 });
+      else b += H.line(r1(x0 + i * w), y + 6, r1(x0 + i * w), y + 22, { w: 2.2 });
     }
-    if (style !== 'bar') b += H.line(x0, y + 13, x1, y + 13, { w: 2.5 }) + H.line(x1, y + 5, x1, y + 21, { w: 2 });
-    b += bracket(x0 + 1, x0 + w - 1, y + 34, false) + H.text(x0 + w / 2 + (w < 70 ? 20 : 0), y + 56, one, { size: 14, bold: true, c: lcol(one) });
-    return H.svg(W, y + 64, b);
+    if (style !== 'bar') b += H.line(x0, y + 14, x1, y + 14, { w: 2.8 }) + H.line(x1, y + 6, x1, y + 22, { w: 2.2 });
+    b += bracket(x0, x0 + w, y + 41, false, lcol(one)) + H.text(r1(Math.max(x0 + w / 2, H.tw(one, 17) / 2 + 2)), y + 61, one, { size: 17, bold: true, c: lcol(one) });
+    return H.svg(W, y + 67, b);
   }
+  /** 線 p0–p1 のそばに文字を置く所をえらぶ（ほかの線・円・文字からいちばんはなれた所）。obs: 点のあつまり、o: {t, side（外がわの点と反対の点）, g} */
 
   /* --- 13 の小テーマ --- */
   function addSubTopicEq(kind) {
@@ -5853,45 +6232,72 @@ var QR = (function () {
     var x = (c * c - b * b + a * a) / (2 * a), y = Math.sqrt(Math.max(c * c - x * x, 0));
     return [[x, y], [0, 0], [a, 0]];
   }
+  function putLab(p0, p1, s, z, obs, o) {
+    o = o || {};
+    var dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / L, ny = dx / L, hw = H.tw(s, z) / 2 + (/m$/.test(s) ? 2.5 : 0), hh = z * 0.38, best = null;
+    (o.ts || [0.5, 0.44, 0.56, 0.38, 0.62, 0.32, 0.68, 0.74, 0.8]).forEach(function (t) {
+      [1, -1].forEach(function (sd) {
+        var off = Math.abs(nx) * hw + Math.abs(ny) * hh + (o.g || 4.5), x = p0[0] + dx * t + nx * sd * off, y = p0[1] + dy * t + ny * sd * off, d = 9;
+        if (o.out && (nx * sd * (p0[0] - o.out[0]) + ny * sd * (p0[1] - o.out[1])) < 0) return;
+        obs.forEach(function (q) { var ex = Math.max(Math.abs(q[0] - x) - hw, 0), ey = Math.max(Math.abs(q[1] - y) - hh, 0); d = Math.min(d, Math.sqrt(ex * ex + ey * ey)); });
+        var sc = Math.min(d, 6) - Math.abs(t - 0.5) * 4;
+        if (!best || sc > best[0]) best = [sc, x, y, d];
+      });
+    });
+    if (typeof LABLOG !== 'undefined') LABLOG.push([s, best[3]]);
+    var bx = best;
+    for (var i = -3; i <= 3; i++) for (var j = -2; j <= 2; j++) obs.push([bx[1] + hw * i / 3, bx[2] + hh * j / 2]);
+    return H.text((+bx[1]).toFixed(1), (bx[2] + z * 0.36).toFixed(1), s, { size: z, bold: o.bold !== false, c: o.c, halo: true });
+  }
+  function segPts(p, q) { var n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 3) || 1, r = []; for (var i = 0; i <= n; i++) r.push([p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n]); return r; }
+  function cirPts(cx, cy, r) { var a = []; for (var i = 0; i < 120; i++) a.push([cx + r * Math.cos(i * Math.PI / 60), cy + r * Math.sin(i * Math.PI / 60)]); return a; }
+  /** 角の印と記号。小さい角は印を大きくし、文字を印の外の、へんにかからない所におく。deg0〜deg1 は数学の向き */
+  function angMark(x, y, d0, d1, lab, z, mx, c) {
+    var df = Math.abs(d1 - d0), hf = df * Math.PI / 360, r = df < 25 ? 34 : df < 45 ? 28 : df < 70 ? 23 : 19, m = (d0 + d1) / 2 * Math.PI / 180;
+    if (mx) r = Math.min(r, mx);
+    var t = Math.max(r + z * 0.62, hf < 1.4 ? (z * 0.56 + 2) / Math.sin(hf) : 0);
+    return { arc: H.arc(x, y, r, d0, d1, c !== 'b'), t: H.text(r1(x + t * Math.cos(m)), r1(y - t * Math.sin(m) + z * 0.37), lab, { size: z, bold: true, c: c === 'b' ? H.C.blue : H.C.red, halo: true }) };
+  }
   /** 多角形の図。pts（y 上むき）を rot 度まわして 箱に入れる。
       o: W, H, pad, maxS, flip, names（点の名前）, labs（へん i＝点i→点i+1 のラベル）, arcs:[{v, lab, c}], fill, red:[へんの番号] */
   function shape(pts, o) {
     o = o || {};
     var W = o.W || 220, Hh = o.H || 170, pad = o.pad == null ? 28 : o.pad, px = pad, py = pad;
-    // 長さや 名前の 文字が 図の わくの 外に 出ないように、まわりを 広げる（三角形の 大きさは かえない）
-    if (o.labs) { px = Math.max(pad, 48); W += 2 * (px - pad); if (o.names) { py = pad + 8; Hh += 16; } }
+    // 長さや 名前の 文字が 図の わくの 外に 出ないように、まわりを 広げる
+    if (o.labs) { px = Math.max(pad, 53); W += 2 * (px - pad); py = o.names ? 30 : 26; }
+    // ほそ長い 三角形の みじかい へんは、長さの 文字を 名前より 外に 出す
+    var EL = pts.map(function (p, i) { var q = pts[(i + 1) % pts.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]); }), thin = !!(o.labs && o.names && Math.min.apply(null, EL) / Math.max.apply(null, EL) < 0.52);
+    if (thin) { py = 38; W += 2 * (66 - px); px = 66; }
+    else if (o.names) py = 30;
     var rr = (o.rot || 0) * Math.PI / 180, cs = Math.cos(rr), sn = Math.sin(rr);
     function rot(p) { var x = p[0] * cs - p[1] * sn, y = p[0] * sn + p[1] * cs; return [o.flip ? -x : x, y]; }
     var q = pts.map(rot), xs = q.map(function (p) { return p[0]; }), ys = q.map(function (p) { return p[1]; });
     var mnx = Math.min.apply(null, xs), mxx = Math.max.apply(null, xs), mny = Math.min.apply(null, ys), mxy = Math.max.apply(null, ys);
     var s = Math.min((W - 2 * px) / Math.max(mxx - mnx, 0.01), (Hh - 2 * py) / Math.max(mxy - mny, 0.01), o.maxS || 40);
     var cx = (mnx + mxx) / 2, cy = (mny + mxy) / 2;
+    if (!o.labs && o.fit !== false) { var h1 = Math.ceil((mxy - mny) * s + 2 * py); Hh = Math.min(Hh, h1); }
     function T(p) { var t = rot(p); return [r1(W / 2 + (t[0] - cx) * s), r1(Hh / 2 - (t[1] - cy) * s)]; }
-    var S = pts.map(T), n = S.length, G = [0, 0];
+    var S = pts.map(T), n = S.length, G = [0, 0], obs = [], ts = '';
     S.forEach(function (p) { G[0] += p[0] / n; G[1] += p[1] / n; });
-    function away(p, d) { var dx = p[0] - G[0], dy = p[1] - G[1], L = Math.sqrt(dx * dx + dy * dy) || 1; return [r1(p[0] + dx / L * d), r1(p[1] + dy / L * d)]; }
-    var b = H.poly(S, { fill: o.fill || '#eef4ff', c: '#222', w: 2 });
-    (o.red || []).forEach(function (i) { var p = S[i], q2 = S[(i + 1) % n]; b += H.line(p[0], p[1], q2[0], q2[1], { c: RED, w: 3.5 }); });
+    var b = H.poly(S, { fill: o.fill || H.C.fill, w: 0 }), over = '';
     (o.arcs || []).forEach(function (ac) {
       var v = S[ac.v], pa = S[(ac.v + n - 1) % n], pb = S[(ac.v + 1) % n];
-      var a1 = Math.atan2(pa[1] - v[1], pa[0] - v[0]), a2 = Math.atan2(pb[1] - v[1], pb[0] - v[0]), df = a2 - a1;
-      while (df > Math.PI) df -= 2 * Math.PI; while (df < -Math.PI) df += 2 * Math.PI;
-      var ra = ac.r || 17, pl = [];
-      for (var k = 0; k <= 12; k++) { var t = a1 + df * k / 12; pl.push(r1(v[0] + ra * Math.cos(t)) + ',' + r1(v[1] + ra * Math.sin(t))); }
-      b += '<polyline points="' + pl.join(' ') + '" fill="none" stroke="' + (ac.c || RED) + '" stroke-width="2"/>';
-      if (ac.lab) { var bm = a1 + df / 2, rl = ra + 12; b += H.text(r1(v[0] + rl * Math.cos(bm)), r1(v[1] + rl * Math.sin(bm) + 5), ac.lab, { size: 14, bold: true, c: ac.c || RED }); }
+      var a1 = Math.atan2(v[1] - pa[1], pa[0] - v[0]) * 180 / Math.PI, a2 = Math.atan2(v[1] - pb[1], pb[0] - v[0]) * 180 / Math.PI, df = a2 - a1;
+      while (df > 180) df -= 360; while (df < -180) df += 360;
+      var m = angMark(v[0], v[1], df < 0 ? a1 + df : a1, df < 0 ? a1 : a1 + df, ac.lab, 17);
+      b += m.arc; ts += m.t;
     });
-    (o.labs || []).forEach(function (lab, i) {
-      if (!lab) return;
-      // へんに すいちょくに、図の外がわへ（文字のはばの分だけ よこに 多めに）
-      var p = S[i], q2 = S[(i + 1) % n], mx = (p[0] + q2[0]) / 2, my = (p[1] + q2[1]) / 2, ex = q2[0] - p[0], ey = q2[1] - p[1], el = Math.sqrt(ex * ex + ey * ey) || 1;
-      var nx = -ey / el, ny = ex / el;
-      if (nx * (mx - G[0]) + ny * (my - G[1]) < 0) { nx = -nx; ny = -ny; }
-      var dd = 10 + 17 * Math.abs(nx);
-      if (o.names && el < 46) dd += 15 * Math.abs(ny);   // みじかい へんでは、点の 名前と 重ならないように はなす
-      b += H.text(r1(mx + nx * dd), r1(my + ny * dd + 5), lab, { size: 13 });
+    b += H.poly(S, { w: 2.3 });
+    (o.red || []).forEach(function (i) { var p = S[i], q2 = S[(i + 1) % n]; b += H.line(p[0], p[1], q2[0], q2[1], { c: RED, w: 4.4, round: 1 }); });
+    b += ts;
+    S.forEach(function (p, i) { obs = obs.concat(segPts(p, S[(i + 1) % n])); });
+    (o.names || []).forEach(function (nm, i) {   // ちょう点の 名前は、2つの へんの ちょうど 反対がわに
+      if (!nm) return;
+      var p = S[i], u = S[(i + 1) % n], w = S[(i + n - 1) % n], lu = Math.hypot(u[0] - p[0], u[1] - p[1]), lw = Math.hypot(w[0] - p[0], w[1] - p[1]), vx = -(u[0] - p[0]) / lu - (w[0] - p[0]) / lw, vy = -(u[1] - p[1]) / lu - (w[1] - p[1]) / lw, l = Math.hypot(vx, vy) || 1, nx = p[0] + vx / l * 14, ny = p[1] + vy / l * 13.5;
+      b += H.text(r1(nx), r1(ny + 6), nm, { size: 17, bold: true });
+      for (var a = -1; a <= 1; a++) for (var e = -1; e <= 1; e++) obs.push([nx + a * 7, ny + e * 6.5]);
     });
-    (o.names || []).forEach(function (nm, i) { if (!nm) return; var p = away(S[i], 13); b += H.text(p[0], r1(p[1] + 5), nm, { size: 15, bold: true }); });
+    (o.labs || []).forEach(function (lab, i) { if (lab) b += putLab(S[i], S[(i + 1) % n], lab, 17, obs, { out: G, bold: false, g: thin && EL[i] / Math.max.apply(null, EL) < 0.52 ? 19 : 6.5 }); });
     return { body: b, S: S, T: T, W: W, H: Hh, svg: H.svg(W, Hh, b) };
   }
   function cm(v) { return v + ' cm'; }
@@ -5919,25 +6325,21 @@ var QR = (function () {
 
   /* --- 角の図（2つ・3つならべる） --- */
   function angRow(list) {
-    var x = 6, b = '', Hh = 0, items = [];
+    var x = 4, b = '', Hh = 0, items = [];
     list.forEach(function (it) {
       var a0 = (it.start || 0) * Math.PI / 180, a1 = a0 + it.deg * Math.PI / 180, r = it.r;
       var p0 = [r * Math.cos(a0), r * Math.sin(a0)], p1 = [r * Math.cos(a1), r * Math.sin(a1)];
       var mnx = Math.min(0, p0[0], p1[0]), mxx = Math.max(0, p0[0], p1[0]), mxy = Math.max(0, p0[1], p1[1]), mny = Math.min(0, p0[1], p1[1]);
-      items.push({ it: it, mnx: mnx, mxx: mxx, mxy: mxy, mny: mny, p0: p0, p1: p1, a0: a0, a1: a1 });
-      Hh = Math.max(Hh, mxy - mny);
+      if (it.deg < 40) mxx = Math.max(mxx, 66);   // せまい角は、文字が へんの 先に 出る
+      items.push({ it: it, mnx: mnx, mxx: mxx, mxy: mxy, mny: mny, p0: p0, p1: p1 });
+      Hh = Math.max(Hh, mxy - mny, 46);
     });
-    var top = 26, H2 = Hh + top + 14;
+    var top = 8, H2 = Hh + top + 12;
     items.forEach(function (z) {
       var vx = x + 8 - z.mnx, vy = top + Hh - (0 - z.mny);
       function P(p) { return [r1(vx + p[0]), r1(vy - p[1])]; }
-      var A = P(z.p0), B = P(z.p1);
-      b += H.line(vx, vy, A[0], A[1], { w: 2.2 }) + H.line(vx, vy, B[0], B[1], { w: 2.2 });
-      var pl = [];
-      for (var k = 0; k <= 12; k++) { var t = z.a0 + (z.a1 - z.a0) * k / 12; pl.push(r1(vx + 16 * Math.cos(t)) + ',' + r1(vy - 16 * Math.sin(t))); }
-      b += '<polyline points="' + pl.join(' ') + '" fill="none" stroke="' + RED + '" stroke-width="2"/>';
-      var bm = (z.a0 + z.a1) / 2;
-      b += H.text(r1(vx + 30 * Math.cos(bm)), r1(vy - 30 * Math.sin(bm) + 5), z.it.lab, { size: 15, bold: true, c: RED });
+      var A = P(z.p0), B = P(z.p1), s0 = z.it.start || 0, m = angMark(vx, vy, s0, s0 + z.it.deg, z.it.lab, 18);
+      b += m.arc + H.line(r1(vx), r1(vy), A[0], A[1], { w: 2.8, round: 1 }) + H.line(r1(vx), r1(vy), B[0], B[1], { w: 2.8, round: 1 }) + m.t;
       x += (z.mxx - z.mnx) + 40;
     });
     return H.svg(Math.ceil(x), Math.ceil(H2), b);
@@ -5946,77 +6348,81 @@ var QR = (function () {
   /* --- 円と三角形 --- */
   function circTri(r, c, rot, o) {
     o = o || {};
-    var W = 220, Hh = 200, s = 80 / r, cx = 110, cy = 100, b = '';
+    var W = 210, R0 = 68, Hh = 2 * R0 + 46, s = R0 / r, cx = 105, cy = R0 + 23, b = '';
     var th = 2 * Math.asin(Math.min(c / (2 * r), 1)), a0 = (rot || 0) * Math.PI / 180;
-    var B = [r1(cx + r * s * Math.cos(a0)), r1(cy - r * s * Math.sin(a0))], C = [r1(cx + r * s * Math.cos(a0 + th)), r1(cy - r * s * Math.sin(a0 + th))];
-    b += H.circle(cx, cy, r * s, { w: 1.6 }) + H.poly([[cx, cy], B, C], { fill: '#eef4ff', c: '#222', w: 2 }) + H.circle(cx, cy, 2.5, { fill: '#222' });
-    var G = [(cx + B[0] + C[0]) / 3, (cy + B[1] + C[1]) / 3];
-    function away(p, d) { var dx = p[0] - G[0], dy = p[1] - G[1], L = Math.sqrt(dx * dx + dy * dy) || 1; return [r1(p[0] + dx / L * d), r1(p[1] + dy / L * d)]; }
-    [[cx, cy], B, C].forEach(function (p, i) { var q = away(p, 14); b += H.text(q[0], q[1] + 5, NM[i], { size: 15, bold: true }); });
-    function sideLab(p, q, lab, out) {
-      var mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, ex = q[0] - p[0], ey = q[1] - p[1], el = Math.sqrt(ex * ex + ey * ey) || 1, nx = -ey / el, ny = ex / el;
-      if ((nx * (mx - G[0]) + ny * (my - G[1]) < 0) === out) { nx = -nx; ny = -ny; }
-      var dd = 10 + 17 * Math.abs(nx);
-      return H.text(r1(mx + nx * dd), r1(my + ny * dd + 5), lab, { size: 13 });
+    var B = [r1(cx + r * s * Math.cos(a0)), r1(cy - r * s * Math.sin(a0))], C = [r1(cx + r * s * Math.cos(a0 + th)), r1(cy - r * s * Math.sin(a0 + th))], obs = cirPts(cx, cy, R0).concat(segPts([cx, cy], B), segPts(B, C), segPts(C, [cx, cy]));
+    b += H.circle(cx, cy, R0, { w: 2, fill: '#fbfdff' }) + H.poly([[cx, cy], B, C], { fill: H.C.fill, w: 2.2 }) + H.circle(cx, cy, 3.4, { fill: INK });
+    var am = a0 + th / 2, NP = [[cx - 17 * Math.cos(am), cy + 17 * Math.sin(am)], [cx + (R0 + 14) * Math.cos(a0), cy - (R0 + 14) * Math.sin(a0)], [cx + (R0 + 14) * Math.cos(a0 + th), cy - (R0 + 14) * Math.sin(a0 + th)]], G = [(cx + B[0] + C[0]) / 3, (cy + B[1] + C[1]) / 3];
+    NP.forEach(function (q, i) { b += H.text(r1(q[0]), r1(q[1] + 6), NM[i], { size: 17, bold: true }); for (var a = -1; a <= 1; a++) for (var e = -1; e <= 1; e++) obs.push([q[0] + a * 8, q[1] + e * 7]); });
+    if (o.labAB) b += putLab([cx, cy], B, o.labAB, 17, obs, { out: G, c: H.C.blue });
+    if (o.labBC) {   // イウの 長さは、円の 外に 出して 点線で むすぶ
+      var u = [Math.cos(am), -Math.sin(am)], hw = H.tw(o.labBC, 17) / 2 + 3, dd = R0, lx, ly, m = [(B[0] + C[0]) / 2, (B[1] + C[1]) / 2], best = null;
+      /* 名前（イ・ウ）に かからない むきを さがす */
+      [0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3, 0.4, -0.4].forEach(function (dv) {
+        var t = am + dv, d2 = R0, x, y, cl = 99; do { d2 += 1; x = cx + d2 * Math.cos(t); y = cy - d2 * Math.sin(t); } while (Math.hypot(Math.max(Math.abs(x - cx) - hw, 0), Math.max(Math.abs(y - cy) - 6.5, 0)) < R0 + 5);
+        NP.slice(1).forEach(function (q) { cl = Math.min(cl, Math.max(Math.abs(q[0] - x) - hw - 8, Math.abs(q[1] - y) - 13.5)); });
+        var sc = Math.min(cl, 4) - Math.abs(dv) * 4; if (!best || sc > best[0]) best = [sc, x, y, t];
+      });
+      b += H.line(r1(m[0]), r1(m[1]), r1(cx + (R0 + 5) * Math.cos(best[3])), r1(cy - (R0 + 5) * Math.sin(best[3])), { c: H.C.blue, w: 1.3, dash: '2 3' }) + H.text(r1(best[1]), r1(best[2] + 6), o.labBC, { size: 17, bold: true, c: H.C.blue });
+      if (best[1] - hw < 2 || best[1] + hw > W - 2) { var ex = Math.ceil(Math.max(2 - best[1] + hw, best[1] + hw - W + 2)); return H.svg(W + 2 * ex, Hh, '<g transform="translate(' + ex + ',0)">' + b + '</g>'); }
     }
-    if (o.labAB) b += sideLab([cx, cy], B, o.labAB, true);
-    if (o.labBC) b += sideLab(B, C, o.labBC, false);
     return H.svg(W, Hh, b);
   }
   /** たがいの中心を通る 2つの円 */
   function twoCirc(o) {
     o = o || {};
-    var r = 60, W = 260, Hh = 170, cx = 130, cy = 92, b = '';
+    var r = 72, W = 236, Hh = 160, cx = W / 2, cy = 86, b = '';
     var A = [cx - r / 2, cy], B = [cx + r / 2, cy], C = [cx, r1(cy - r * Math.sqrt(3) / 2)];
-    b += H.circle(A[0], A[1], r, { w: 1.5 }) + H.circle(B[0], B[1], r, { w: 1.5 }) + H.poly([A, B, C], { fill: '#eef4ff', c: '#222', w: 2 });
-    b += H.circle(A[0], A[1], 2.5, { fill: '#222' }) + H.circle(B[0], B[1], 2.5, { fill: '#222' });
-    b += H.text(A[0] - 4, A[1] + 18, 'ア', { size: 15, bold: true }) + H.text(B[0] + 4, B[1] + 18, 'イ', { size: 15, bold: true }) + H.text(C[0], C[1] - 8, 'ウ', { size: 15, bold: true });
-    if (o.lab) b += H.text(cx, cy + 18, o.lab, { size: 13 });
+    b += H.poly([A, B, C], { fill: H.C.fill, w: 0 }) + H.circle(A[0], A[1], r, { w: 1.7 }) + H.circle(B[0], B[1], r, { w: 1.7 }) + H.poly([A, B, C], { w: 2.3 });
+    [A, B, C].forEach(function (p) { b += H.circle(p[0], p[1], 3.2, { fill: INK }); });
+    b += H.text(A[0] - 15, A[1] + 6, 'ア', { size: 17, bold: true }) + H.text(B[0] + 15, B[1] + 6, 'イ', { size: 17, bold: true }) + H.text(C[0], C[1] - 9, 'ウ', { size: 17, bold: true });
+    if (o.lab) b += H.text(cx, cy + 20, o.lab, { size: 17 });
     return H.svg(W, Hh, b);
   }
   /** コンパスでかく図（a cm のへんと、りょうはしからの しるし） */
   function compassFig(a, lab, b) {
     // b（コンパスの長さ）が分かっているときは その長さで、分からないときは a の 0.8 倍で かく
     var bb = b || Math.max(a * 0.8, a / 2 + 1), hc = Math.sqrt(Math.max(bb * bb - a * a / 4, 0.5));
-    var W = 240, Hh = 165, s = Math.min(170 / a, 100 / hc, 26), x0 = 120 - a * s / 2, x1 = 120 + a * s / 2, y = 135, b2 = '';
-    var rr = bb * s, h = hc * s;
+    var W = 240, y = 128, s = Math.min(170 / a, 94 / hc, 26), x0 = 120 - a * s / 2, x1 = 120 + a * s / 2, b2 = '';
+    var rr = bb * s, h = hc * s, up = 99;
     var top = [120, r1(y - h)];
-    function arc(cx0, sgn) { var a0 = Math.atan2(-(top[1] - y), (top[0] - cx0)), pl = []; for (var k = -5; k <= 5; k++) { var t = a0 + k * 0.05; pl.push(r1(cx0 + rr * Math.cos(t)) + ',' + r1(y - rr * Math.sin(t))); } return '<polyline points="' + pl.join(' ') + '" fill="none" stroke="#888" stroke-width="1.5"/>'; }
-    b2 += H.line(x0, y, x1, y, { w: 2.5 }) + arc(x0) + arc(x1);
-    b2 += H.line(x0, y, top[0], top[1], { dash: '4 3', c: '#888' }) + H.line(x1, y, top[0], top[1], { dash: '4 3', c: '#888' });
-    b2 += H.text(120, y + 22, lab, { size: 13 }) + H.text(x0 - 10, y + 5, 'イ', { size: 15, bold: true }) + H.text(x1 + 10, y + 5, 'ウ', { size: 15, bold: true }) + H.text(top[0] + 18, top[1] + 4, 'ア', { size: 15, bold: true });
-    return H.svg(W, Hh, b2);
+    function arc(cx0) { var a0 = Math.atan2(h, 120 - cx0), pl = [], w = Math.min(0.3, 24 / rr); for (var k = -8; k <= 8; k++) { var t = a0 + k * w / 8, yy = y - rr * Math.sin(t); up = Math.min(up, yy); pl.push(r1(cx0 + rr * Math.cos(t)) + ' ' + r1(yy)); } return H.path('M' + pl.join(' L'), { w: 2, c: H.C.blue }); }
+    b2 += H.line(r1(x0), y, top[0], top[1], { dash: '5 4', c: H.C.hid, w: 1.6 }) + H.line(r1(x1), y, top[0], top[1], { dash: '5 4', c: H.C.hid, w: 1.6 });
+    b2 += arc(x0) + arc(x1) + H.line(r1(x0), y, r1(x1), y, { w: 2.8, round: 1 }) + H.circle(r1(x0), y, 2.8, { fill: INK }) + H.circle(r1(x1), y, 2.8, { fill: INK }) + H.circle(top[0], top[1], 2.8, { fill: INK });
+    b2 += H.text(120, y + 23, lab, { size: 17 }) + H.text(r1(x0 - 15), y + 6, 'イ', { size: 17, bold: true }) + H.text(r1(x1 + 15), y + 6, 'ウ', { size: 17, bold: true }) + H.text(top[0], r1(Math.min(up, top[1]) - 6), 'ア', { size: 17, bold: true });
+    var dy = Math.ceil(24 - Math.min(up, top[1]));
+    return H.svg(W, y + 29 + dy, '<g transform="translate(0,' + dy + ')">' + b2 + '</g>');
   }
   /* --- しきつめ --- */
   function bigTri(n, o) {
     o = o || {};
-    var L = o.L || 180 / n, W = n * L + 20, h = L * Math.sqrt(3) / 2, Hh = n * h + 20, b = '';
-    function P(i, j) { return [r1(10 + j * L + (n - i) * L / 2), r1(10 + i * h)]; }   // i 行目（上から）、j 番目
+    var L = o.L || 180 / n, W = n * L + 20, h = L * Math.sqrt(3) / 2, Hh = n * h + 14, b = '';
+    function P(i, j) { return [r1(10 + j * L + (n - i) * L / 2), r1(7 + i * h)]; }   // i 行目（上から）、j 番目
     for (var i = 0; i < n; i++) for (var j = 0; j <= i; j++) {
-      b += H.poly([P(i, j), P(i + 1, j), P(i + 1, j + 1)], { fill: (i + j) % 2 ? '#fde2c8' : '#d6e4ff', c: '#333', w: 1.5 });
-      if (j < i) b += H.poly([P(i, j), P(i, j + 1), P(i + 1, j + 1)], { fill: '#fff', c: '#333', w: 1.5 });
+      b += H.poly([P(i, j), P(i + 1, j), P(i + 1, j + 1)], { fill: '#c9e1f7', w: 1.9 });
+      if (j < i) b += H.poly([P(i, j), P(i, j + 1), P(i + 1, j + 1)], { fill: '#fdeed9', w: 1.9 });
     }
     return H.svg(Math.ceil(W), Math.ceil(Hh), b);
   }
   function strip(m, o) {
     o = o || {};
-    var L = o.L || Math.min(52, 300 / ((m + 1) / 2)), h = L * Math.sqrt(3) / 2, b = '', W = Math.ceil((m + 1) / 2 * L + 20), Hh = Math.ceil(h + 20 + (o.lab ? 18 : 0));
+    var L = o.L || Math.min(52, 300 / ((m + 1) / 2)), h = L * Math.sqrt(3) / 2, b = '', W = Math.ceil((m + 1) / 2 * L + 20), Hh = Math.ceil(h + 14 + (o.lab ? 18 : 0));
     for (var k = 0; k < m; k++) {
       var x = 10 + k * L / 2, up = k % 2 === 0;
-      var pts = up ? [[x, 10 + h], [x + L, 10 + h], [x + L / 2, 10]] : [[x, 10], [x + L, 10], [x + L / 2, 10 + h]];
-      b += H.poly(pts.map(function (p) { return [r1(p[0]), r1(p[1])]; }), { fill: up ? '#d6e4ff' : '#fde2c8', c: '#333', w: 1.5 });
+      var pts = up ? [[x, 7 + h], [x + L, 7 + h], [x + L / 2, 7]] : [[x, 7], [x + L, 7], [x + L / 2, 7 + h]];
+      b += H.poly(pts.map(function (p) { return [r1(p[0]), r1(p[1])]; }), { fill: up ? '#c9e1f7' : '#fdeed9', w: 1.9 });
     }
-    if (o.lab) b += H.text(10 + L / 2, r1(h + 28), o.lab, { size: 13 });
+    if (o.lab) b += H.text(10 + L / 2, r1(h + 26), o.lab, { size: 15 });
     return H.svg(W, Hh, b);
   }
   function hexTile() {
-    var L = 46, h = L * Math.sqrt(3) / 2, cx = 110, cy = 70, b = '';
+    var L = 58, h = L * Math.sqrt(3) / 2, cx = 70, cy = 58, b = '';
     for (var k = 0; k < 6; k++) {
       var a0 = k * Math.PI / 3, a1 = (k + 1) * Math.PI / 3;
-      b += H.poly([[cx, cy], [r1(cx + L * Math.cos(a0)), r1(cy - L * Math.sin(a0))], [r1(cx + L * Math.cos(a1)), r1(cy - L * Math.sin(a1))]], { fill: k % 2 ? '#fde2c8' : '#d6e4ff', c: '#333', w: 1.5 });
+      b += H.poly([[cx, cy], [r1(cx + L * Math.cos(a0)), r1(cy - L * Math.sin(a0))], [r1(cx + L * Math.cos(a1)), r1(cy - L * Math.sin(a1))]], { fill: k % 2 ? '#fdeed9' : '#c9e1f7', w: 1.9 });
     }
-    b += H.circle(cx, cy, 4, { fill: RED, c: RED });
-    return H.svg(220, 140, b);
+    b += H.circle(cx, cy, 5.5, { fill: RED, c: RED });
+    return H.svg(140, 116, b);
   }
   /** 三角じょうぎ。kind 30（30・60・90）か 45。点のじゅんは [直角, 小さい角(30) か 45, 60 か 45] */
   function setSq(kind) { return kind === 30 ? [[0, 0], [Math.sqrt(3) * 3, 0], [0, 3]] : [[0, 0], [3, 0], [0, 3]]; }
@@ -6057,7 +6463,7 @@ var QR = (function () {
           var tg = R.int(1, 2), kinds = tg === 2 ? [2, 1, 1, 0] : [1, 0, 0, 0], figs = [], seen = {};
           kinds.forEach(function (k) {
             for (var g = 0; g < 30; g++) { var s2 = triSides(R, k, 3, 8); if (!seen[s2.join()]) { seen[s2.join()] = 1; break; } }
-            figs.push(triFig(s2, { W: 170, H: 140, rot: R.int(-4, 4) * 10, maxS: 18, pad: 34 }).svg);
+            figs.push(triFig(s2, { W: 176, H: 136, rot: R.int(-4, 4) * 10, maxS: 19, pad: 40 }).svg);
           });
           var right = figs[0], ch = R.shuffle(figs);
           return { q: (tg === 2 ? '正三角形' : '二等へん三角形') + 'は どれですか。', choices: ch, answer: ch.indexOf(right), a: '', size: 'l', wide: true,
@@ -6159,9 +6565,9 @@ var QR = (function () {
           var P3 = triPts(sd[0], sd[1], sd[2]), o = { rot: rot, W: 200, H: 160 };
           var f;
           if (k === 0) { f = shape(P3, o); var pv = f.S[v], G = [(f.S[0][0] + f.S[1][0] + f.S[2][0]) / 3, (f.S[0][1] + f.S[1][1] + f.S[2][1]) / 3], dx = pv[0] - G[0], dy = pv[1] - G[1], L = Math.sqrt(dx * dx + dy * dy);
-            f = H.svg(f.W, f.H, f.body + H.circle(pv[0], pv[1], 5, { fill: RED, c: RED }) + H.text(r1(pv[0] + dx / L * 16), r1(pv[1] + dy / L * 16 + 5), 'あ', { size: 15, bold: true, c: RED })); }
+            f = H.svg(f.W, f.H, f.body + H.circle(pv[0], pv[1], 6, { fill: RED, c: RED }) + H.text(r1(pv[0] + dx / L * 19), r1(pv[1] + dy / L * 19 + 6), 'あ', { size: 18, bold: true, c: RED })); }
           else if (k === 1) { f = shape(P3, ext({ red: [v] }, o)); var S = f.S, m = [(S[v][0] + S[(v + 1) % 3][0]) / 2, (S[v][1] + S[(v + 1) % 3][1]) / 2], G2 = [(S[0][0] + S[1][0] + S[2][0]) / 3, (S[0][1] + S[1][1] + S[2][1]) / 3], ex = m[0] - G2[0], ey = m[1] - G2[1], L2 = Math.sqrt(ex * ex + ey * ey);
-            f = H.svg(f.W, f.H, f.body + H.text(r1(m[0] + ex / L2 * 15), r1(m[1] + ey / L2 * 15 + 5), 'あ', { size: 15, bold: true, c: RED })); }
+            f = H.svg(f.W, f.H, f.body + putLab(S[v], S[(v + 1) % 3], 'あ', 18, [], { out: G2, c: RED, g: 6 })); }
           else f = shape(P3, ext({ arcs: [{ v: v, lab: 'あ', r: 20 }] }, o)).svg;
           return ext({ q: '三角形の あ（赤い ところ）を 何と いいますか。', fig: f, a: PARTS[k], size: 'm', point: k === 2 ? '1つの ちょう点から 出ている 2つの へんが 作る 形を 角と いいます。' : '',
             key: 'a' + k + v + rot + sd.join('/') }, fixed(PARTS, PARTS[k]));
@@ -6211,8 +6617,8 @@ var QR = (function () {
         var big = t1 >= t2 ? 0 : 1, Ls = big === 0 ? [3, 6] : [6, 3];
         if (eq) Ls = R.chance(0.5) ? [3, 6] : [6, 3];
         function iso(t, Lg) { var hb = Lg * Math.sin(t * Math.PI / 360); return [[hb, Lg * Math.cos(t * Math.PI / 360)], [0, 0], [2 * hb, 0]]; }
-        var f1 = shape(iso(t1, Ls[0]), { arcs: [{ v: 0, lab: 'あ', r: 16 }], W: 170, H: 170, maxS: 24, pad: 16 }), f2 = shape(iso(t2, Ls[1]), { arcs: [{ v: 0, lab: 'い', r: 16 }], W: 170, H: 170, maxS: 24, pad: 16 });
-        var fig = H.svg(350, 170, f1.body + '<g transform="translate(180,0)">' + f2.body + '</g>');
+        var f1 = shape(iso(t1, Ls[0]), { arcs: [{ v: 0, lab: 'あ' }], W: 170, H: 164, maxS: 24, pad: 8, fit: false }), f2 = shape(iso(t2, Ls[1]), { arcs: [{ v: 0, lab: 'い' }], W: 170, H: 164, maxS: 24, pad: 8, fit: false });
+        var fig = H.svg(350, 164, f1.body + '<g transform="translate(180,0)">' + f2.body + '</g>');
         var right = eq ? '同じ' : t1 > t2 ? 'あ' : 'い';
         return ext({ q: '2つの 二等へん三角形の、てっぺんの 角あと 角いでは、どちらが 大きいですか。', fig: fig, a: right, size: 'l', wide: true,
           point: '三角形の 大きさでは なく、へんの ひらきぐあいで くらべます。', key: 'c' + t1 + '/' + t2 + Ls.join('') }, fixed(['あ', 'い', '同じ'], right));
@@ -6231,7 +6637,7 @@ var QR = (function () {
         }
         if (lv === 2) {
           var kd = R.pick([30, 45]), lab = R.shuffle(AG.slice()), rot2 = R.int(0, 11) * 30, flip = R.chance(0.5);
-          var f2 = shape(setSq(kd), { arcs: [0, 1, 2].map(function (v) { return { v: v, lab: lab[v], r: 20 }; }), rot: rot2, flip: flip, W: 220, H: 190, maxS: 60, pad: 22, fill: '#f6f0d8' }).svg;
+          var f2 = shape(setSq(kd), { arcs: [0, 1, 2].map(function (v) { return { v: v, lab: lab[v], r: 20 }; }), rot: rot2, flip: flip, W: 220, H: 176, maxS: 60, pad: 8, fill: '#fbf0c9' }).svg;
           var qs = kd === 30 ? R.pick(['small', 'right', 'big']) : R.pick(['right', 'same']);
           if (qs === 'same') {
             var pr = [lab[1], lab[2]].sort(), rp = pr[0] + 'と ' + pr[1], ch2 = ['あと い', 'いと う', 'あと う'];
@@ -6248,9 +6654,9 @@ var QR = (function () {
         if (md === 0) { pts = [[0, 0], [sq, 3], [0, 6]]; kd3 = 2; cut = [[0, 3], [sq, 3]]; }          // 長い方の 直角のへんで 合わせる → 正三角形
         else if (md === 1) { pts = [[-sq, 0], [0, 3], [sq, 0]]; kd3 = 1; cut = [[0, 0], [0, 3]]; }     // みじかい方の へんで 合わせる → 二等へん三角形
         else { pts = [[-3, 0], [0, 3], [3, 0]]; kd3 = 1; cut = [[0, 0], [0, 3]]; }                     // 45 の じょうぎ
-        var f3 = shape(pts, { rot: rot3, flip: fl, W: 220, H: 180, maxS: 60, pad: 16, fill: '#f6f0d8' });
+        var f3 = shape(pts, { rot: rot3, flip: fl, W: 220, H: 166, maxS: 60, pad: 8, fill: '#fbf0c9' });
         var c1 = f3.T(cut[0]), c2 = f3.T(cut[1]);
-        var fig3 = H.svg(f3.W, f3.H, f3.body + H.line(c1[0], c1[1], c2[0], c2[1], { dash: '5 4', w: 1.5 }));
+        var fig3 = H.svg(f3.W, f3.H, f3.body + H.line(c1[0], c1[1], c2[0], c2[1], { dash: '6 4', w: 2 }));
         var ch3 = [KIND[2], KIND[1], KIND[0]];
         return ext({ q: '同じ 三角じょうぎを 2まい ならべて、図のような 三角形を 作りました。何という 三角形ですか。', fig: fig3, a: KIND[kd3], size: 'm',
           point: kd3 === 2 ? '3つの へんが みんな 同じ 長さに なります。' : '2つの へんが 同じ 長さに なります。', key: 'e' + md + rot3 + fl }, fixed(ch3, KIND[kd3]));
@@ -6285,42 +6691,45 @@ var QR = (function () {
       unit, title, horiz, gap, hp（グラフの高さ）, blank（ぼうを かかない）, raw（svg でなく {body,W,H}） */
   function barG(o) {
     var nC = o.labels.length, n = o.n, every = o.every || 1, b = '', W, Hh;
-    var col = o.color || BLUE;
+    var col = o.color || '#9cc8ef', hat = !!o.color, u = '（' + o.unit + '）';
     if (!o.horiz) {
-      var gap = o.gap || 68, L = 50, T = 42, Hp = o.hp || Math.max(120, Math.min(200, n * 12)), B = T + Hp;
-      W = L + gap * nC + 12; Hh = B + 26;
-      if (o.title) b += H.text(L + gap * nC / 2, 16, o.title, { size: 14, bold: true });
-      b += H.text(L - 4, T - 12, '（' + o.unit + '）', { size: 12, anchor: 'end' });
+      var gap = o.gap || 80, zl = 15, T = 34, Hp = 130, B = T + Hp, vz = Math.min(15, Hp * every / n - 1), L = Math.ceil(H.tw(String(Math.floor(n / every) * every * o.tick), vz)) + 14;
+      if (o.raw) L = 34;
+      while (zl > 12 && o.labels.some(function (t) { return H.tw(t, zl) > gap - 3; })) zl -= 0.5;
+      W = L + gap * nC + 6; Hh = B + 22;
+      if (o.title) b += H.text(L + gap * nC / 2, 16, o.title, { size: 16, bold: true });
+      b += H.text(0, 17, u, { size: 14, anchor: 'start' });
       for (var i = 0; i <= n; i++) {
         var y = r1(B - Hp * i / n), lab = i % every === 0;
-        b += H.line(L, y, L + gap * nC, y, { c: lab ? '#999' : '#ccc', w: lab ? 1 : 0.7 });
-        if (lab) b += H.text(L - 6, y + 4, String(i * o.tick), { size: 12, anchor: 'end' });
+        b += H.line(L, y, L + gap * nC, y, { c: lab ? '#8f99a3' : '#c3cbd2', w: lab ? 1.3 : 0.8 });
+        if (lab) b += H.text(L - 6, r1(y + vz * 0.36), String(i * o.tick), { size: r1(vz), anchor: 'end' });
       }
-      b += H.line(L, T - 4, L, B, { w: 1.6 }) + H.line(L, B, L + gap * nC, B, { w: 1.6 });
       o.labels.forEach(function (lb, k) {
         var cx = L + gap * (k + 0.5), v = o.values[k];
-        if (!o.blank && v != null) { var h = Hp * v / (o.tick * n); b += H.rect(r1(cx - 13), r1(B - h), 26, r1(h), { fill: col, c: col, w: 1 }); }
-        b += H.text(r1(cx), B + 17, lb, { size: 12 });
+        if (!o.blank && v != null) { var h = Hp * v / (o.tick * n); b += barRect(cx - 16, B - h, 32, h, col, hat); }
+        b += H.text(r1(cx), B + 17, lb, { size: zl });
       });
+      b += H.line(L, T - 6, L, B, { w: 2 }) + H.line(L, B, L + gap * nC, B, { w: 2 });
     } else {
-      var Lh = o.lw || 74, T2 = o.title ? 30 : 12, rowH = 30, Wp = o.wp || 300, B2 = T2 + rowH * nC;
-      W = Lh + Wp + 66; Hh = B2 + 24;
-      if (o.title) b += H.text(Lh + Wp / 2, 18, o.title, { size: 14, bold: true });
+      var Lh = o.lw || 74, T2 = o.title ? 27 : 8, rowH = 27, Wp = o.wp || 300, B2 = T2 + rowH * nC;
+      Wp += 40; W = Lh + Wp + 66; Hh = B2 + 24;
+      if (o.title) b += H.text(Lh + Wp / 2, 17, o.title, { size: 16, bold: true });
       for (var j = 0; j <= n; j++) {
         var x = r1(Lh + Wp * j / n), lb2 = j % every === 0;
-        b += H.line(x, T2, x, B2, { c: lb2 ? '#999' : '#ccc', w: lb2 ? 1 : 0.7 });
-        if (lb2) b += H.text(x, B2 + 16, String(j * o.tick), { size: 12 });
+        b += H.line(x, T2, x, B2, { c: lb2 ? '#8f99a3' : '#c3cbd2', w: lb2 ? 1.3 : 0.8 });
+        if (lb2) b += H.text(x, B2 + 18, String(j * o.tick), { size: 15 });
       }
-      b += H.text(Lh + Wp + 14, B2 + 16, '（' + o.unit + '）', { size: 12, anchor: 'start' });
-      b += H.line(Lh, T2, Lh, B2 + 4, { w: 1.6 }) + H.line(Lh, B2, Lh + Wp + 4, B2, { w: 1.6 });
+      b += H.text(Lh + Wp + 16, B2 + 18, u, { size: 14, anchor: 'start' });
       o.labels.forEach(function (lb, k) {
         var cy = T2 + rowH * (k + 0.5), v = o.values[k];
-        if (!o.blank && v != null) b += H.rect(Lh, r1(cy - 10), r1(Wp * v / (o.tick * n)), 20, { fill: col, c: col, w: 1 });
-        b += H.text(Lh - 6, r1(cy + 5), lb, { size: 12, anchor: 'end' });
+        if (!o.blank && v != null) b += barRect(Lh, cy - 9.5, Wp * v / (o.tick * n), 19, col, hat);
+        b += H.text(Lh - 7, r1(cy + 5.5), lb, { size: 15, anchor: 'end' });
       });
+      b += H.line(Lh, T2, Lh, B2 + 4, { w: 2 }) + H.line(Lh, B2, Lh + Wp + 4, B2, { w: 2 });
     }
     return o.raw ? { body: b, W: Math.ceil(W), H: Math.ceil(Hh) } : H.svg(Math.ceil(W), Math.ceil(Hh), b);
   }
+  /** ぼう1本。hatch のときは ななめの線を入れる（白黒でも 2組を 見分けられるように） */
   /** 目もりの数（いちばん大きいぼうの上に少しあまる・every のばい数） */
   function nTicks(max, tick, every) { var n = Math.ceil(max / tick) + 1; return Math.ceil(n / every) * every; }
 
@@ -6337,14 +6746,19 @@ var QR = (function () {
     var pool = range(Math.ceil(lo / step), Math.floor(hi / step)).map(function (v) { return v * step; });
     return R.sample(pool, k);
   }
+  function barRect(x, y, w, h, fill, hatch) {
+    var s = H.rect(r1(x), r1(y), r1(w), r1(h), { fill: fill, w: 0 });
+    if (hatch) for (var c = 7; c < w + h; c += 7) { var xa = Math.max(0, c - h), xb = Math.min(w, c); s += H.line(r1(x + xa), r1(y + h - (c - xa)), r1(x + xb), r1(y + h - (c - xb)), { w: 1.2, c: '#a8493a' }); }
+    return s + H.rect(r1(x), r1(y), r1(w), r1(h), { w: 1.7 });
+  }
   /** 正の字（n こ）。1文字＝5。s：1文字の大きさ */
   function tally(n, s) {
     s = s || 22;
-    var full = Math.floor(n / 5), rest = n % 5, cnt = full + (rest ? 1 : 0), b = '', g = 6;
+    var full = Math.floor(n / 5), rest = n % 5, cnt = full + (rest ? 1 : 0), b = '', g = 7;
     var ST = [[0.08, 0.1, 0.92, 0.1], [0.5, 0.1, 0.5, 0.9], [0.5, 0.5, 0.85, 0.5], [0.2, 0.5, 0.2, 0.9], [0.04, 0.9, 0.96, 0.9]];
     for (var i = 0; i < cnt; i++) {
       var k = i < full ? 5 : rest, x0 = 2 + i * (s + g);
-      for (var j = 0; j < k; j++) b += H.line(r1(x0 + ST[j][0] * s), r1(2 + ST[j][1] * s), r1(x0 + ST[j][2] * s), r1(2 + ST[j][3] * s), { w: 2.2 });
+      for (var j = 0; j < k; j++) b += H.line(r1(x0 + ST[j][0] * s), r1(2 + ST[j][1] * s), r1(x0 + ST[j][2] * s), r1(2 + ST[j][3] * s), { w: 2.4, round: 1 });
     }
     return H.svg(Math.max(cnt, 1) * (s + g) + 2, s + 4, b);
   }
@@ -6593,9 +7007,9 @@ var QR = (function () {
         a.forEach(function (v, k) { if (b[k] === v) b[k] = v + t2; });   // 同じ人数に しない
         var n1 = nTicks(Math.max.apply(null, a), t1, 5), n2 = lv === 1 ? n1 : nTicks(Math.max.apply(null, b), t2, 5);
         n1 = Math.max(n1, lv === 1 ? nTicks(Math.max.apply(null, b), 1, 5) : 0); if (lv === 1) n2 = n1;
-        var g1 = barG({ labels: its, values: a, tick: t1, every: 5, n: n1, unit: '人', title: '1組', gap: 54, hp: 150, raw: true });
-        var g2 = barG({ labels: its, values: b, tick: t2, every: 5, n: n2, unit: '人', title: '2組', gap: 54, hp: 150, raw: true, color: '#c0392b' });
-        var fig = H.svg(g1.W + g2.W + 10, Math.max(g1.H, g2.H), g1.body + '<g transform="translate(' + (g1.W + 10) + ',0)">' + g2.body + '</g>');
+        var g1 = barG({ labels: its, values: a, tick: t1, every: 5, n: n1, unit: '人', title: '1組', gap: 66, raw: true });
+        var g2 = barG({ labels: its, values: b, tick: t2, every: 5, n: n2, unit: '人', title: '2組', gap: 66, raw: true, color: '#fbd3c4' });
+        var fig = H.svg(g1.W + g2.W + 6, Math.max(g1.H, g2.H), g1.body + '<g transform="translate(' + (g1.W + 6) + ',0)">' + g2.body + '</g>');
         var cap = '1組と 2組の ' + th.t + 'を ぼうグラフに しました。';
         if (lv === 1) {
           var i = R.int(0, 3), df = Math.abs(a[i] - b[i]);
@@ -7077,8 +7491,15 @@ function svgText(sh) {
     });
     if (!ks.some(function (o) { return o.k > 1; })) return;
     function apply(r) { tx.forEach(function (t, i) { var k = 1 + (ks[i].k - 1) * r[i]; t.style.fontSize = k > 1 ? (ks[i].fs * k).toFixed(1) + 'px' : ''; }); }
+    /* 細くした字（scale）・回した字（rotate）も、図の中の本当の場所で くらべる */
+    function place(q, m) {
+      var cx = q.x + q.width / 2, cy = q.y + q.height / 2, w2 = q.width * Math.hypot(m.a, m.b), h2 = q.height * Math.hypot(m.c, m.d);
+      if (Math.abs(m.b) > 0.01) w2 = h2 = Math.min(w2, h2);   /* 回した字は まん中だけ */
+      return { x: m.a * cx + m.c * cy + m.e - w2 / 2, y: m.b * cx + m.d * cy + m.f - h2 / 2, width: w2, height: h2 };
+    }
     function hits() {      /* 文字どうしが重なっている組（"i,j" の一覧。base[組] で元から重なっているか） */
-      var bb = tx.map(function (t) { try { return t.getBBox(); } catch (e) { return null; } }), n = [];
+      var inv = svg.getScreenCTM(); inv = inv && inv.inverse();
+      var bb = tx.map(function (t) { try { return place(t.getBBox(), inv.multiply(t.getScreenCTM())); } catch (e) { return null; } }), n = [];
       for (var i = 0; i < bb.length; i++) for (var j = i + 1; j < bb.length; j++) {
         var a = bb[i], c = bb[j]; if (!a || !c || !a.width || !c.width) continue;
         var ox = Math.min(a.x + a.width, c.x + c.width) - Math.max(a.x, c.x), oy = Math.min(a.y + a.height, c.y + c.height) - Math.max(a.y, c.y);
