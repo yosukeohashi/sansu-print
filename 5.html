@@ -56,6 +56,11 @@
 .pb .fg { margin: 4px 0; }
 .pb .fg svg { max-width: 100%; height: auto; }
 .pb .sp { height: 26px; }
+/* 作図の「かくところ」：プリントを縮めても、紙の上では --dh mm の高さになる */
+.pb .dw { height: calc(var(--dh) * 1mm / var(--z, 1)); margin: 6px 0 4px; border: 1px dashed #999; border-radius: 4px; box-sizing: border-box; }
+.pb .dw span { display: block; font-size: 10px; line-height: 1; color: #777; padding: 4px 6px; }
+/* 筆算の右下があいているとき、答えのらんをそこに置く（fitSheets がつける） */
+.pb .sp.hsp:has(+ .arow.up) { margin-bottom: calc(-10mm - 6px); }
 .pb.m .sp { height: 80px; }
 .pb.l .sp { height: 36px; }
 .pb .ar { display: flex; flex-wrap: wrap; gap: 2px 18px; align-items: flex-end; margin-top: 2px; }
@@ -182,7 +187,9 @@ table.dv tr.dd td.ad { color: #c0392b; }
 .sheet.ans.tight table.hs td.dt::after { bottom: 5px; width: 4px; height: 4px; }
 .sheet.ans.tight table.dv td.dvs { width: auto; padding-right: 7px; }
 .sheet.ans.tight table.dv tr.dd td.br::before { height: 25px; width: 9px; left: -5px; }
-.sheet.ans.tight .pb .fg svg, .sheet.ans.tight .pb .wk svg, .sheet.ans.tight .pb .a svg { max-height: 125px; width: auto; }
+.sheet.ans.tight .pb .fg svg, .sheet.ans.tight .pb .wk svg, .sheet.ans.tight .pb .a svg { max-height: var(--fh, 125px); width: auto; }
+.sheet.ans.tight .pb .fg { margin: 2px 0 0; }
+.sheet.ans.tight .pb .fg svg:only-child { display: block; }
 .sheet.ans.xt.tight table.hs { font-size: 14px; }
 .sheet.ans.xt.tight table.hs td { width: 18px; height: 18px; line-height: 18px; }
 .sheet.ans.xt.tight table.hs td.dt::after { bottom: 3px; }
@@ -1016,7 +1023,7 @@ var H = (function () {
     for (j = 0; j <= nst; j++) {
       var v = o.min + j * o.step, q = v / (o.step * ev), lab = o.keep ? !!o.keep(+v.toFixed(6)) : Math.abs(q - Math.round(q)) < 1e-6;
       b += line(r2(L), Y(v), Rr, Y(v), { c: lab ? '#8f99a3' : '#c6ced5', w: lab ? 1.1 : 0.8 });
-      if (lab) b += text(r2(L - 6), r2(Y(v) + vz * 0.36), vals[j], { size: r2(vz), anchor: 'end' });
+      if (lab) b += text(r2(L - (o.wave ? 10 : 6)), r2(Y(v) + vz * 0.36), vals[j], { size: r2(vz), anchor: 'end' });
     }
     function series(vs, k) {
       var s = '', c = k ? C.red : col(o.color || C.blue);
@@ -1038,7 +1045,7 @@ var H = (function () {
       if (!o.bar) b += line(X(i), B, X(i), B - 4, { w: 1.3 });
       parts(lb).forEach(function (t, k) { var q = Math.min(1, (slot - 4) / tw(t, lz)), y = r2(B + 17 + k * (lz + 1)); b += q < 1 ? '<g transform="translate(' + X(i) + ' ' + y + ') scale(' + q.toFixed(3) + ' 1)">' + text(0, 0, t, { size: lz }) + '</g>' : text(X(i), y, t, { size: lz }); });
     });
-    if (xu) b += text(Rr + 6, B + 32, xu, { size: 14, anchor: 'end' });
+    if (xu) b += text(Rr + 6, B + 35, xu, { size: 14, anchor: 'end' });
     var ux = 0; if (o.unit) { b += text(-4, 14, '（' + o.unit + '）', { size: 14, anchor: 'start' }); ux = tw(o.unit, 14) + 26; }
     if (o.title) { var tz = 15; while (tz > 10 && tw(o.title, tz) > W - ux - 6) tz -= 0.5; b += text(r2(Math.max(ux + tw(o.title, tz) / 2, (L + Rr) / 2)), 15, o.title, { size: tz, bold: true }); }
     /* 2本のときは、線のそばに名前を書く（線にいちばん重ならない所） */
@@ -1258,7 +1265,8 @@ var SHEET = (function () {
      inputs（タブレットの答えらん）と同じ形の「答え［　］たんい」のらんを出す */
   /* 問題文・図の □ の数が答えの数より少ないとき（□ がないときもふくむ）に出す */
   function needRow(p, qf) {
-    if (!(p.inputs && p.inputs.length) || p.frame) return false;
+    if (!(p.inputs && p.inputs.length)) return false;
+    if (p.frame && /□|class="bx/.test(p.frame)) return false;   /* 虫食いの筆算は、わくの中に書く */
     return (qf || sizeBoxes(p)).slots < p.inputs.length;
   }
   /* 手で書ける大きさ：1けた 6mm ＋ よゆう 5mm（いちばん小さくても min mm） */
@@ -1304,7 +1312,7 @@ var SHEET = (function () {
     var t = String(a == null ? '' : a).replace(/<[^>]*>/g, '');
     var out = inputs.map(function (x, k) {
       var l = String(x.label || '').trim(), u = String(x.unit || '').trim();
-      if (!k && l === '答え') return { label: '', value: x.value, unit: u };   /* 「答え 答え□」にしない */
+      if (!k && (l === '答え' || l === '商' && inputs.length === 1)) return { label: '', value: x.value, unit: u };   /* 「答え 答え□」にしない */
       if (l && l === u) return { label: '', value: x.value, unit: u };
       if (l && !u && /^(兆|億|わり|分|りん|時|時間|秒|以上|未満|cm³|m³|本|ふくろ|組|市)$/.test(l)) return { label: '', value: x.value, unit: l };
       return x;
@@ -1364,9 +1372,11 @@ var SHEET = (function () {
     var vb = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(p.fig || '');
     var figW = vb ? +vb[1] : 0;
     var wideT = size === 'l' && /<table(?![^>]*class="hs)/.test(p.q + (p.fig || ''));
-    var wide = p.wide || wideT || (size === 'l' && figW >= 560);
+    /* draw … 作図の問題で、かく場所の大きさ [はば, 高さ]（紙の上の mm）。半分のらんに入らないときは横いっぱい */
+    var dw = !ans && p.draw;
+    var wide = p.wide || wideT || (size === 'l' && figW >= 560) || (dw && dw[0] > 74);
     /* wt … 表や横長の図があるので自動で横いっぱいにしたもの。印刷のとき、図や表が半分のはばに入れば半分にもどす */
-    var h = '<div class="pb ' + size + (wide ? ' w' : '') + (wide && !p.wide ? ' wt' : '') + '"><div class="no">' + (i + 1) + '</div><div class="bd">';
+    var h = '<div class="pb ' + size + (wide ? ' w' : '') + (wide && !p.wide && !(dw && dw[0] > 74) ? ' wt' : '') + '"><div class="no">' + (i + 1) + '</div><div class="bd">';
     var qf = ans ? p : sizeBoxes(p);
     h += '<p class="q' + (spaced(p.q) ? ' ka' : '') + '">' + tie(joinMark(ans ? lines(qf.q) : keepUnit(lines(qf.q)))) + '</p>';
     var sameFig = ans && !p.choices && vbox(p.fig) && (vbox(p.fig) === vbox(p.work) || vbox(p.fig) === vbox(p.a));
@@ -1390,7 +1400,8 @@ var SHEET = (function () {
       /* どの問題も、答えは右はしの「答え［　］」に書く（式のある問題は、左に式のらん） */
       if (p.shiki) h += '<div class="sp"></div><div class="ar sk"><div class="f lg"><b>' + KT('式') + '</b><i></i></div>' + ansRow(p.inputs && p.inputs.length ? p.inputs : [{ value: '00000' }], p.a) + '</div>';
       else if (p.choices) h += ansRow([{ value: 'ア' }]);
-      else if (needRow(p, qf)) h += (workGap(p) || (p.inline || (p.size || 's') === 's' ? '' : '<div class="sp h"></div>')) + ansRow(p.inputs, p.a);
+      else if (needRow(p, qf)) h += (workGap(p) || (p.inline || (p.size || 's') === 's' ? '' : '<div class="sp h"></div>')) + ansRow(qf.slots === 1 && p.inputs.length === 2 && p.inputs[0].label === '□' ? p.inputs.slice(1) : p.inputs, p.a);   /* □は問題文に書くので、らんは答えだけ */
+      else if (dw) h += '<div class="dw" style="--dh:' + dw[1] + '"><span>かくところ</span></div>';
       else if (!p.inline) h += workGap(p) || '<div class="sp"></div>';
     }
     return h + '</div></div>';
@@ -3836,6 +3847,8 @@ var QR = (function () {
   function dist(a, b) { return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])); }
   /** 三角形 [A,B,C]：BC=a, CA=b, AB=c */
   function triSSS(a, b, c) { var x = (c * c - b * b + a * a) / (2 * a), y = Math.sqrt(Math.max(0, c * c - x * x)); return [[x, y], [0, 0], [a, 0]]; }
+  /** 作図の「かくところ」の大きさ [はば, 高さ] mm（本物の長さでかけて、まわりに少しよゆう） */
+  function triArea(P) { var x = P.map(function (p) { return p[0]; }), y = P.map(function (p) { return p[1]; }); return [Math.ceil((Math.max.apply(null, x) - Math.min.apply(null, x)) * 10 + 4), Math.ceil((Math.max.apply(null, y) - Math.min.apply(null, y)) * 10 + 16)]; }
   /** 三角形 [A,B,C]：角B・角C・辺BC */
   function triAng(B, C, base) { var t = base * Math.sin(C * RAD) / Math.sin((B + C) * RAD); return [[t * Math.cos(B * RAD), t * Math.sin(B * RAD)], [0, 0], [base, 0]]; }
   /** 三角形 [A,B,C]：辺BC=a、辺AB=c、間の角B */
@@ -4173,7 +4186,7 @@ var QR = (function () {
             return {
               q: '辺BCが ' + a + ' cm、辺CAが ' + b + ' cm、辺ABが ' + c + ' cm の三角形ABCをかきましょう。',
               a: '三角形ABC（' + a + ' cm・' + b + ' cm・' + c + ' cm）', work: drawWork(P, { names: ['A', 'B', 'C'], sides: [c + ' cm', a + ' cm', b + ' cm'], arcs: [[1, 0], [2, 0]] }),
-              size: 'l', point: '辺BCをかき、B を中心に半径 ' + c + ' cm、C を中心に半径 ' + b + ' cm の円をかいて、交わった点が A です。', key: 'a' + a + b + c,
+              size: 'l', draw: triArea(P), point: '辺BCをかき、B を中心に半径 ' + c + ' cm、C を中心に半径 ' + b + ' cm の円をかいて、交わった点が A です。', key: 'a' + a + b + c,
             };
           }
           if (lv === 2) {
@@ -4214,7 +4227,7 @@ var QR = (function () {
           return {
             q: '辺BCが ' + a + ' cm、辺ABが ' + c + ' cm、角Bが ' + B + '° の三角形ABCをかきましょう。',
             a: '三角形ABC（' + a + ' cm・' + c + ' cm・' + B + '°）', work: drawWork(P, { names: ['A', 'B', 'C'], sides: [c + ' cm', a + ' cm', ''], ang: ['', dg(B), ''] }),
-            size: 'l', point: B > 90 ? '分度器で ' + B + '° をはかるときは、0 の線を辺BCに合わせ、目もりの読みまちがいに気をつけます。' : '辺BCをかき、点Bで ' + B + '° をはかって、' + c + ' cm のところに点Aをとります。',
+            size: 'l', draw: triArea(P), point: B > 90 ? '分度器で ' + B + '° をはかるときは、0 の線を辺BCに合わせ、目もりの読みまちがいに気をつけます。' : '辺BCをかき、点Bで ' + B + '° をはかって、' + c + ' cm のところに点Aをとります。',
             key: 'a' + a + c + B,
           };
         },
@@ -4239,7 +4252,7 @@ var QR = (function () {
           return {
             q: '辺BCが ' + a + ' cm、角Bが ' + B + '°、角Cが ' + C + '° の三角形ABCをかきましょう。',
             a: '三角形ABC（' + a + ' cm・' + B + '°・' + C + '°）', work: drawWork(P, { names: ['A', 'B', 'C'], sides: ['', a + ' cm', ''], ang: ['', dg(B), dg(C)] }),
-            size: 'l', point: '辺BCをかき、点Bで ' + B + '°、点Cで ' + C + '° の線をひいて、交わった点が A です。', key: 'a' + a + B + C,
+            size: 'l', draw: triArea(P), point: '辺BCをかき、点Bで ' + B + '°、点Cで ' + C + '° の線をひいて、交わった点が A です。', key: 'a' + a + B + C,
           };
         },
       },
@@ -9622,7 +9635,7 @@ function copy(s) {
    2枚目からは、点数がそろうように、1枚目と同じ問題数で入るものをさがす。
    ONEZ … これより小さな文字にしないと入らないときは「入らない」とみなす
           （印刷のときの 80% まで少しよゆうをのこし、文字の形の読みこみのちがいで2枚にならないように） */
-var ONEMAX = 10, ONEMIN = 3, ONEZ = 0.84;
+var ONEMAX = 10, ONEMIN = 2, ONEZ = 0.84;
 function fitsOne(b) {
   var pa = $('printArea');
   pa.innerHTML = SHEET.html(b, false);
@@ -9707,7 +9720,7 @@ function nText(bs) {
   var ns = bs.map(function (b) { return b.probs.length; }), lo = Math.min.apply(null, ns), hi = Math.max.apply(null, ns);
   return lo === hi ? lo : lo + '〜' + hi;
 }
-function renderView() {
+function renderView(again) {
   var bar = $('bar'), view = $('view');
   if (!S.books.length) {
     bar.innerHTML = '<div class="ttl">プレビュー<small>単元をえらんで「プリントを作る」を押してください。</small></div>';
@@ -9735,7 +9748,8 @@ function renderView() {
   };
   view.innerHTML = S.show === 'm' ? SHEET.mini(S.books) : S.books.map(function (b) { return SHEET.html(b, S.show === 'a'); }).join('');
   view.style.zoom = 1;
-  var fit = fitSheets(view);
+  var fit = fitSheets(view), bs0 = S.books, sh0 = S.show;
+  if (!again && document.fonts && document.fonts.status === 'loading') whenFonts(function () { if (S.books === bs0 && S.show === sh0) renderView(true); });   /* フォントが届いたら はかり直す */
   var note = fit.pages > 1 ? 'A4 ' + fit.pages + 'ページになります（文字を ' + Math.round(fit.z * 100) + '% にしています）'
     : fit.z < 1 ? 'A4 1枚におさまるよう ' + Math.round(fit.z * 100) + '% にしています' : 'A4 1枚';
   var sm = bar.querySelector('.ttl small'); if (sm && S.show !== 'm') sm.textContent += '　／　' + note;
@@ -9764,7 +9778,7 @@ function sheetRows(sh) {          /* 問題の「行」（2列の横ならび）
   return rows;
 }
 function pagesAt(sh, z) {         /* はば 190/z mm で並べたとき、z 倍で何ページになるか（行の途中では切らない） */
-  sh.style.width = SHW / z + 'mm';
+  sh.style.width = SHW / z + 'mm'; sh.style.setProperty('--z', z);
   var H = sh.offsetHeight, cap = A4H / z, rows = sheetRows(sh), shift = 0, pages = 1, brk = [];
   var tail = rows.length ? H - rows[rows.length - 1].b : 0;
   rows.forEach(function (rw) {
@@ -9798,13 +9812,22 @@ function fitSheets(root) {
       if ([].some.call(pb.querySelectorAll('svg, table'), function (e) { return e.getBoundingClientRect().right > lim; })) pb.classList.add('w', 'wo');
     });
     soloWide(sh);
+    ansUp(sh);
     sideBy(sh);
+    sh.style.removeProperty('--fh');
+    function place() {            /* 倍率とページの切れ目を決めて、図の文字を整える */
+    sh.querySelectorAll('.cont').forEach(function (e) { e.remove(); });
+    sh.style.zoom = ''; sh.style.width = ''; sh.style.minHeight = '0'; sh.classList.remove('tight', 'xt');
     var h = sh.offsetHeight;
     if (h > A4H * 1.1) {          /* 長いときは図と計算スペースを小さくしてみる */
       sh.classList.add('tight');
       if (sh.offsetHeight >= h) sh.classList.remove('tight');
       /* 答えのプリントは、それでも2枚になるときだけ筆算をもう少し小さく */
-      if (sh.classList.contains('ans') && pagesAt(sh, ZMIN).pages > 1) { sh.classList.add('xt'); if (pagesAt(sh, ZMIN).pages > 1) sh.classList.remove('xt'); }
+      if (sh.classList.contains('ans') && pagesAt(sh, ZMIN).pages > 1) {
+        /* 図が小さくなって右があいた問題は、答えとポイントを図の右に置き直す */
+        sh.style.width = ''; unSide(sh); sideBy(sh, true);
+        if (pagesAt(sh, ZMIN).pages > 1) { sh.classList.add('xt'); if (pagesAt(sh, ZMIN).pages > 1) sh.classList.remove('xt'); }
+      }
     }
     var best = null, z, p;
     for (z = 1; z >= ZMIN - 0.001; z = Math.round((z - 0.02) * 100) / 100) {   /* まず1ページに入る、いちばん大きな倍率 */
@@ -9816,8 +9839,13 @@ function fitSheets(root) {
       if (!best || q.pages < best.pages) best = { z: z2, pages: q.pages };
     });
     var brk = best.pages > 1 ? pagesAt(sh, best.z).brk : [];
-    sh.style.width = best.z < 1 ? SHW / best.z + 'mm' : '';
+    sh.style.width = best.z < 1 ? SHW / best.z + 'mm' : ''; sh.style.setProperty('--z', best.z);
     if (best.z < 1) sh.style.zoom = best.z;
+    /* 縮めると文字の折り返しが変わって、少し長くなることがある。本当の長さで確かめて、入るまで縮める */
+    while (best.pages === 1 && best.z > ZMIN - 0.04 && sh.offsetHeight * best.z > A4H + 0.5) {
+      best.z = Math.round((best.z - 0.02) * 100) / 100;
+      sh.style.width = SHW / best.z + 'mm'; sh.style.zoom = best.z; sh.style.setProperty('--z', best.z);
+    }
     sh.style.minHeight = best.pages === 1 ? (A4H - 6) / best.z + 'px' : '0';
     brk.forEach(function (el, k) {      /* 2まい目からの上に、単元名・番号・名前・ページ */
       var d = document.createElement('div'), an = sh.classList.contains('ans');
@@ -9826,10 +9854,33 @@ function fitSheets(root) {
         (an ? '' : '<span class="n">' + KT('名前') + '<i></i></span>') + '<span class="p">' + (k + 2) + '/' + best.pages + '</span>';
       el.parentNode.insertBefore(d, el);
     });
-    r.z = Math.min(r.z, best.z); r.pages = Math.max(r.pages, best.pages);
     svgText(sh);
+    return best;
+    }
+    var best = place(), an = sh.classList.contains('ans');
+    /* 答えのプリントで図の文字が小さくなったら、ページ数がふえず、全体の倍率が 0.86（問題プリントと同じくらい）を下回らない間だけ、図を少しずつ大きくする */
+    if (an && sh.classList.contains('tight')) {
+      var need = (GRADE <= 2 ? 12 : 11) - 0.15, top = { fh: 0, m: figMin(sh), pages: best.pages }, last = 0;
+      for (var fh = 130; fh <= 175 && top.m < need; fh += 5) {
+        sh.style.setProperty('--fh', fh + 'px'); last = fh;
+        var b2 = place(), m2 = figMin(sh);
+        if (b2.pages > top.pages || b2.z < 0.86 && b2.pages === 1) break;
+        if (m2 > top.m + 0.05) { top = { fh: fh, m: m2, pages: b2.pages }; best = b2; }
+      }
+      if (last !== top.fh) { if (top.fh) sh.style.setProperty('--fh', top.fh + 'px'); else sh.style.removeProperty('--fh'); best = place(); }
+    }
+    r.z = Math.min(r.z, best.z); r.pages = Math.max(r.pages, best.pages);
   });
   return r;
+}
+/* 図の中でいちばん小さい文字の高さ（印刷したときの px）。文字がなければ 99 */
+function figMin(sh) {
+  var W = sh.getBoundingClientRect().width, m = 99;
+  sh.querySelectorAll('.pb svg text').forEach(function (t) {
+    if (!t.textContent.trim()) return;
+    var c = t.getScreenCTM(); if (c) m = Math.min(m, parseFloat(getComputedStyle(t).fontSize) * Math.hypot(c.c, c.d) / W * (SHW * 96 / 25.4));
+  });
+  return m;
 }
 /* 図や表の横があいている問題は、右がわに選ぶ記号・式・答えを置いて、高さをへらす。
    ・横いっぱいの問題：図のはばが半分くらいまでのとき
@@ -9846,11 +9897,11 @@ function figRight(fg) {
   }
   return r;
 }
-function sideBy(sh) {
+function sideBy(sh, wk) {      /* wk … 答えの図（.wk）の右にも置く */
   var ans = sh.classList.contains('ans');
   sh.querySelectorAll('.probs > .pb').forEach(function (pb) {
     var bd = pb.querySelector('.bd'), ks = [].slice.call(bd.children), w = pb.classList.contains('w');
-    if (ks.length < 3 || !ks[0].classList.contains('q') || !ks[1].classList.contains('fg') || bd.querySelector(':scope > .fg ~ .fg')) return;
+    if (ks.length < 3 || !ks[0].classList.contains('q') || !(ks[1].classList.contains('fg') || wk && ks[1].classList.contains('wk') && ks[1].querySelector('svg')) || bd.querySelector(':scope > .fg ~ .fg')) return;
     if (!w && (ans || bd.querySelector(':scope > .sp, :scope > .ar, :scope > .ch'))) return;
     if (bd.querySelector(':scope > .ch svg, :scope > .ch table')) return;
     var L = bd.getBoundingClientRect(), fw = figRight(ks[1]) - L.left;
@@ -9865,6 +9916,15 @@ function sideBy(sh) {
     var ok = pb.offsetHeight < before - 8 && bd.scrollWidth <= bd.clientWidth + 1 && rt.scrollWidth <= rt.clientWidth + 1 && (!row || row.offsetHeight <= rh + 1);
     pb.style.alignSelf = h;
     if (!ok) unSideOne(pb);
+  });
+}
+/* 筆算の下の「答え」：筆算と横にぶつからなければ、右下の空きへ上げる（高さをふやさない） */
+function ansUp(sh) {
+  sh.querySelectorAll('.pb .hsp + .arow').forEach(function (r) {
+    r.classList.remove('up');
+    var bd = r.parentNode, sp = r.previousElementSibling, fg = sp.previousElementSibling, B = bd.getBoundingClientRect(), k = B.width / bd.offsetWidth || 1;
+    var left = Math.min.apply(null, [].map.call(r.children, function (e) { return e.getBoundingClientRect().left; }));
+    if (fg && fg.classList.contains('fg') && sp.offsetHeight + fg.offsetHeight >= 44 && r.offsetHeight < 54 && [].every.call(fg.querySelectorAll('table'), function (t) { return t.getBoundingClientRect().right + 14 * k < left; })) r.classList.add('up');
   });
 }
 function unSideOne(pb) {
@@ -9898,7 +9958,7 @@ function svgText(sh) {
       if (!fs) { t.style.fontSize = ''; fs = parseFloat(getComputedStyle(t).fontSize); t.setAttribute('data-fs', fs); }
       return { fs: fs, k: Math.max(1, Math.min(1.9, min / (fs * sc))) };
     });
-    if (!ks.some(function (o) { return o.k > 1; })) return;
+    if (!ks.some(function (o) { return o.k > 1; })) { tx.forEach(function (t) { t.style.fontSize = ''; }); return; }
     function apply(r) { tx.forEach(function (t, i) { var k = 1 + (ks[i].k - 1) * r[i]; t.style.fontSize = k > 1 ? (ks[i].fs * k).toFixed(1) + 'px' : ''; }); }
     /* 細くした字（scale）・回した字（rotate）も、図の中の本当の場所で くらべる */
     function place(q, m) {
@@ -9959,9 +10019,19 @@ function doPrint(mode) {
   var pa = $('printArea');
   pa.innerHTML = h;
   pa.style.cssText = 'display:block;position:absolute;left:-10000px;top:0;';
-  fitSheets(pa);
-  pa.style.cssText = '';
-  setTimeout(function () { window.print(); }, 120);
+  void pa.offsetHeight;
+  whenFonts(function () {      /* 文字のフォントがそろってから、本当の長さではかり直して印刷する */
+    fitSheets(pa);
+    pa.style.cssText = '';
+    setTimeout(function () { window.print(); }, 120);
+  });
+}
+/* 使っている字のフォントが届いたら f を呼ぶ（届かないときも 2.5秒で進む） */
+function whenFonts(f) {
+  var done = false, go = function () { if (!done) { done = true; f(); } };
+  if (!document.fonts || document.fonts.status === 'loaded') { go(); return; }
+  document.fonts.ready.then(go, go);
+  setTimeout(go, 2500);
 }
 
 /* ===================== 子どもがタブレットで解く画面 ===================== */
